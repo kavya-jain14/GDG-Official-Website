@@ -10,7 +10,7 @@ export default function LegacyIntro({ stageRef, opening, onStart, onFinish }) {
     const start = () => { if (!disposed) onStart(); };
     const skip = () => { if (preference.matches) onFinish(); };
     const onKey = (event) => { if (event.key === "Escape") onFinish(); };
-    Promise.allSettled([...stageRef.current.querySelectorAll(".legacy-tile img")].map((img) => img.decode())).then(start);
+    Promise.allSettled([...stageRef.current.querySelectorAll(".legacy-tile img")].slice(0, 10).map((img) => img.decode())).then(start);
     const timeout = window.setTimeout(start, 650);
     preference.addEventListener("change", skip);
     window.addEventListener("keydown", onKey);

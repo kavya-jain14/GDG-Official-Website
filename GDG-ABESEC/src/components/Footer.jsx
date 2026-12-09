@@ -11,7 +11,7 @@ import { FooterBackgroundGradient } from "./ui/hover-footer";
 import { TextHoverEffect } from "./ui/hover-footer";
 import { Link } from "react-router-dom";
 
-function Footer() {
+function Footer({ showBackToTop = true }) {
   // Footer link data
   const footerLinks = [
     {
@@ -23,7 +23,7 @@ function Footer() {
         { label: "Showcase", href: "/achievements" },
         { label: "Legacy", href: "/legacy" },
         { label: "Contact", href: "/contact" },
-        { label: "Back to top", action: "scrollTop" },
+        ...(showBackToTop ? [{ label: "Back to top", action: "scrollTop" }] : []),
       ],
     },
   ];

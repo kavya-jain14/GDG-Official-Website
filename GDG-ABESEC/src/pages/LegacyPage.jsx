@@ -1,54 +1,66 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence } from "framer-motion";
 import LegacyIntro from "../components/LegacyIntro";
 import LegacyCarousel from "../components/LegacyCarousel";
-import { AchievementsSection, ProjectsSection, ShowcaseTabs } from "./AchivementPage";
 import Footer from "../components/Footer";
 import { HeroGrid } from "../components/PageHero";
-import { legacyBatches, legacyEntries } from "../data/showcase";
+import { legacyEntries } from "../data/showcase";
 import "../styles/Legacy.css";
 
-const heroCards = legacyEntries.map((entry) => ({
-  ...entry,
-  year: entry.batchYear || entry.achievement_date?.match(/20\d{2}/)?.[0] || "Year TBC",
-  thumb: `/legacy-thumbs/${entry.image.split("/").pop()}`,
-}));
-const archivedProjects = legacyBatches.flatMap((batch) => batch.projects);
-const archivedAchievements = legacyBatches.flatMap((batch) => batch.achievements);
+const heroCards = legacyEntries.flatMap((entry) => {
+  const year = entry.batchYear || entry.achievement_date?.match(/20\d{2}/)?.[0] || "Year TBC";
+  return [
+    { ...entry, year, thumb: `/legacy-thumbs/${entry.image.split("/").pop()}` },
+    {
+      ...entry, entryId: `${entry.entryId}-team`, title: `${entry.title} — Team`,
+      image: entry.portrait, thumb: `/legacy-thumbs/${entry.portrait.split("/").pop()}`, year,
+    },
+  ];
+});
 
 export default function LegacyPage() {
   const [opening, setOpening] = useState(() => (
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ? null : "loading"
   ));
+  const [mode, setMode] = useState("hero");
+  const [focusedCard, setFocusedCard] = useState(null);
   const stageRef = useRef(null);
   const closeRef = useRef(null);
   const [selected, setSelected] = useState(null);
-  const [selectedCategory, setSelectedCategory] = useState("projects");
 
   const startIntro = useCallback(() => {
     setOpening((phase) => phase === "loading" ? "playing" : phase);
   }, []);
 
-  const finishIntro = useCallback(() => setOpening(null), []);
+  const finishIntro = useCallback(() => setOpening((phase) => (
+    phase === "loading" || phase === "playing" ? "arriving" : phase
+  )), []);
+  const finishArrival = useCallback(() => setOpening(null), []);
 
   useEffect(() => {
-    if (!selected) return;
-    closeRef.current?.focus();
-    const onKey = (event) => { if (event.key === "Escape") setSelected(null); };
+    if (selected) closeRef.current?.focus();
+    const onKey = (event) => {
+      if (event.key !== "Escape") return;
+      if (selected) setSelected(null);
+      else if (mode === "explore") setMode("hero");
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selected]);
+  }, [selected, mode]);
 
-  function openEntry(entry) {
-    setSelected(null);
-    if (entry.type !== "events") setSelectedCategory(entry.type);
-    requestAnimationFrame(() => document.getElementById("legacy-archive")?.scrollIntoView({ behavior: "smooth" }));
+  function explore(card) {
+    setFocusedCard(card);
+    setMode("explore");
+  }
+
+  function moveSelection(direction) {
+    const index = heroCards.findIndex(({ entryId }) => entryId === selected.entryId);
+    setSelected(heroCards[(index + direction + heroCards.length) % heroCards.length]);
   }
 
   return (
-    <div className="legacy-page">
+    <div className="legacy-page" data-mode={mode} data-phase={opening || "ready"}>
       {opening && <LegacyIntro stageRef={stageRef} opening={opening} onStart={startIntro} onFinish={finishIntro} />}
-      <div inert={Boolean(opening)}>
+      <div inert={opening === "loading" || opening === "playing"}>
         <main>
         <section className="legacy-hero-frame" aria-labelledby="legacy-heading">
           <HeroGrid />
@@ -58,9 +70,11 @@ export default function LegacyPage() {
               <h1 id="legacy-heading" className="gdg-page-title gdg-display-title">Legacy</h1>
               <p className="gdg-hero-summary">Projects and achievements from previous GDG ABESEC teams.</p>
             </div>
-            <LegacyCarousel stageRef={stageRef} entries={heroCards} onOpen={setSelected} opening={opening} selected={selected} />
+            <LegacyCarousel stageRef={stageRef} entries={heroCards} opening={opening} mode={mode}
+              focusedCard={focusedCard} selected={selected} onExplore={explore}
+              onBack={() => setMode("hero")} onOpen={setSelected} onArrive={finishArrival} />
             <p className="legacy-hint">DRAG TO EXPLORE</p>
-            <a className="legacy-scroll-cue" href="#legacy-archive">Explore archive <span aria-hidden="true">↓</span></a>
+            <button className="legacy-scroll-cue" type="button" onClick={() => explore(null)}>Explore archive <span aria-hidden="true">↓</span></button>
           </div>
         </section>
         {selected && (
@@ -69,34 +83,25 @@ export default function LegacyPage() {
               <button type="button" className="legacy-overview-close" ref={closeRef} onClick={() => setSelected(null)} aria-label="Close overview">×</button>
               <img src={selected.image || "/logo.webp"} alt="" />
               <div className="legacy-overview-copy">
-                <span>{selected.year || selected.batchYear || "Year TBC"} · {selected.type === "projects" ? "Project" : selected.type === "events" ? "Event" : "Achievement"}</span>
+                <span>{selected.year} · {selected.type === "projects" ? "Project" : "Achievement"}</span>
                 <h2 id="legacy-overview-title">{selected.title}</h2>
                 <p>{selected.description || "Description pending."}</p>
                 {selected.credit && <p className="legacy-overview-team">Featured member · {selected.credit}</p>}
+                <div className="legacy-overview-controls">
+                  <button type="button" onClick={() => moveSelection(-1)}>← Previous</button>
+                  <button type="button" onClick={() => moveSelection(1)}>Next →</button>
+                </div>
                 <div className="legacy-overview-links">
                   {selected.deployed_url && <a href={selected.deployed_url} target="_blank" rel="noreferrer">Live demo</a>}
                   {selected.github_url && <a href={selected.github_url} target="_blank" rel="noreferrer">GitHub</a>}
                   {selected.linkedin_url && <a href={selected.linkedin_url} target="_blank" rel="noreferrer">LinkedIn</a>}
                 </div>
-                {selected.type !== "events" && <a href="#legacy-archive" onClick={() => openEntry(selected)}>Explore gallery →</a>}
               </div>
             </section>
           </div>
         )}
-
-        <section id="legacy-archive" className="gdg-section legacy-archive" aria-labelledby="legacy-archive-heading">
-          <div className="gdg-container legacy-archive-header">
-            <h2 id="legacy-archive-heading" className="gdg-page-title">Explore the archive</h2>
-          </div>
-          <ShowcaseTabs activeTab={selectedCategory} onChange={setSelectedCategory} />
-          <AnimatePresence mode="wait">
-            {selectedCategory === "projects"
-              ? <ProjectsSection key="projects" projects={archivedProjects} />
-              : <AchievementsSection key="achievements" achievements={archivedAchievements} />}
-          </AnimatePresence>
-        </section>
         </main>
-        <Footer />
+        <Footer showBackToTop={false} />
       </div>
     </div>
   );

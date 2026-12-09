@@ -53,8 +53,8 @@ export function runLegacyIntro(stage, curtain, onComplete) {
       card.element.style.setProperty("--intro-x", x);
       card.element.style.setProperty("--intro-y", y);
       card.element.style.setProperty("--intro-scale", scale);
-      card.element.style.setProperty("--intro-longitude", `${card.angleToWall * burst.t}deg`);
-      card.element.style.setProperty("--intro-latitude", `${card.tilt * burst.t}deg`);
+      card.element.style.setProperty("--intro-longitude", `${card.angleToWall * burst.t}rad`);
+      card.element.style.setProperty("--intro-latitude", `${card.tilt * burst.t}rad`);
       card.element.style.setProperty("--intro-radius", `${card.depth * burst.t}px`);
       card.element.style.setProperty("--intro-opacity", lerp(card.fade, card.targetOpacity, burst.t));
     }

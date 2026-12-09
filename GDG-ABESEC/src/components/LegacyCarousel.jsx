@@ -1,123 +1,67 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import logo from "/logo.webp";
 
-const step = 22 * Math.PI / 180;
-const layers = [-1, 0, 1];
-
-function wrap(value, period) {
-  return ((value + period / 2) % period + period) % period - period / 2;
-}
-
-function cardHeight() {
-  const phone = window.matchMedia("(max-width: 720px)").matches;
-  return phone
-    ? Math.max(108, Math.min(150, window.innerHeight * 0.16))
-    : Math.max(150, Math.min(235, window.innerHeight * 0.23));
-}
+const latitudeStep = 20 * Math.PI / 180;
+const twoPi = 2 * Math.PI;
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const ease = (value) => 1 - Math.pow(1 - clamp(value, 0, 1), 3);
+const nearestAngle = (target, current) => ((target - current + Math.PI) % twoPi + twoPi) % twoPi - Math.PI;
 
 function makeCards(entries) {
-  return layers.flatMap((layer) => entries.map((_, position) => {
-    const index = layer === -1 ? (position * 3 + 1) % entries.length
-      : layer === 1 ? (position * 5 + 2) % entries.length : position;
-    const phase = layer === -1 ? 0.5 : layer === 1 ? -0.5 : 0;
-    return { entry: entries[index], layer, position, phase };
-  }));
+  const radiusInWidths = 1.25 / (0.95 * latitudeStep);
+  const all = Array.from({ length: 9 }, (_, index) => index - 4).flatMap((row) => {
+    const phi = row * latitudeStep;
+    const columns = Math.max(4, Math.floor(twoPi * radiusInWidths * Math.cos(phi) / 1.08));
+    return Array.from({ length: columns }, (_, column) => {
+      const theta = twoPi * (column + (Math.abs(row) % 2 ? 0.5 : 0)) / columns;
+      const imageIndex = ((column * 5 + row * 11) % entries.length + entries.length) % entries.length;
+      return { row, column, theta, phi, entry: entries[imageIndex] };
+    });
+  });
+  const equator = all.filter(({ row }) => row === 0);
+  const orbit = Array.from({ length: 10 }, (_, index) => equator[Math.floor(index * equator.length / 10)]);
+  const first = new Set(orbit);
+  return [...orbit, ...all.filter((card) => !first.has(card))];
 }
 
-function cardPosition(position, phase, scroll, count, height, layer) {
-  const distance = wrap(position + phase - scroll, count);
-  const angle = distance * step;
-  const radius = height * 0.8 / (0.9 * Math.sin(step));
-  const convergence = Math.max(0.48, Math.cos(angle * 0.85));
-  return {
-    distance, angle,
-    x: radius * Math.sin(angle) * (layer ? 0.75 : 1),
-    y: layer * height * 0.93 * convergence + 4 * distance * distance,
-    z: radius * (Math.cos(angle) - 1) - Math.abs(layer) * height * 0.12,
-    scale: Math.max(0.6, 1 - 0.06 * Math.abs(distance)) * (layer ? 0.88 : 1),
-    opacity: Math.max(0, 1 - 0.2 * Math.abs(distance)),
-  };
+function cardWidth() {
+  return window.innerWidth <= 720 ? window.innerWidth * 0.22 : clamp(window.innerWidth * 0.076, 84, 120);
 }
 
-function IntroTiles({ stageRef, entries, opening }) {
-  const tiles = useMemo(() => makeCards(entries), [entries]);
-
-  useLayoutEffect(() => {
-    const stage = stageRef.current;
-    const elements = [...stage.querySelectorAll(".legacy-tile")];
-    const resize = () => {
-      const bounds = stage.getBoundingClientRect();
-      const radius = Math.min(bounds.width, bounds.height) * 0.48;
-      const height = cardHeight();
-      const centerX = window.innerWidth * (window.innerWidth <= 900 ? 0.5 : 0.68);
-      const localCenterX = bounds.left + bounds.width / 2;
-      stage.style.setProperty("--radius", `${radius}px`);
-      stage.style.setProperty("--intro-plane-size", `${radius * 0.67}px`);
-      stage.style.setProperty("--intro-circle-width", `${radius * 0.67}px`);
-      stage.style.setProperty("--intro-target-width", `${height * 0.8}px`);
-      stage.style.setProperty("--intro-target-height", `${height}px`);
-      stage.style.setProperty("--perspective", `${radius * 8}px`);
-      stage.style.setProperty("--opening-x", `${(document.documentElement.clientWidth - bounds.width) / 2 - bounds.left}px`);
-      stage.style.setProperty("--opening-y", `${(window.innerHeight - bounds.height) / 2 - bounds.top}px`);
-
-      elements.forEach((element, index) => {
-        const { layer, position, phase } = tiles[index];
-        const point = cardPosition(position, phase, 0, entries.length, height, layer);
-        element.style.setProperty("--wall-x", `${centerX - localCenterX + point.x}px`);
-        element.style.setProperty("--wall-y", `${point.y}px`);
-        element.style.setProperty("--wall-depth", `${point.z}px`);
-        element.style.setProperty("--wall-angle", `${point.angle * 180 / Math.PI}deg`);
-        element.style.setProperty("--wall-tilt", `${-layer * 13}deg`);
-        element.style.setProperty("--wall-scale", point.scale);
-        element.style.setProperty("--wall-opacity", point.opacity);
-      });
-    };
-
-    const observer = new ResizeObserver(resize);
-    observer.observe(stage);
-    window.addEventListener("resize", resize);
-    resize();
-    return () => { observer.disconnect(); window.removeEventListener("resize", resize); };
-  }, [stageRef, tiles, entries.length]);
-
-  return (
-    <div className="legacy-carousel">
-      <div className="legacy-carousel-stage" ref={stageRef} data-intro={opening}>
-        <div className="legacy-carousel-shell">
-          {tiles.map(({ entry, layer, position }, index) => (
-            <div key={`${layer}-${position}`} className="legacy-tile" aria-hidden="true">
-              <img src={entry.thumb} alt="" draggable="false" loading={index < 10 ? "eager" : "lazy"} decoding="async" />
-            </div>
-          ))}
-        </div>
-        <div className="legacy-opening-mark" aria-hidden="true">
-          <span className="legacy-opening-counter">001</span><img src={logo} width="28" height="24" alt="" /><span>Legacy</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function CurvedCarousel({ entries, selected, onOpen }) {
-  const stageRef = useRef(null);
-  const cardsRef = useRef([]);
+export default function LegacyCarousel({
+  stageRef, entries, opening, mode, focusedCard, selected, onExplore, onBack, onOpen, onArrive,
+}) {
   const cards = useMemo(() => makeCards(entries), [entries]);
+  const sceneRef = useRef(null);
+  const pivotRef = useRef(null);
+  const cardRefs = useRef([]);
   const wakeRef = useRef(null);
-  const suppressClickRef = useRef(false);
   const motionRef = useRef({
-    scroll: 0, target: 0, velocity: 0, drag: null, hovered: false,
-    selected: false, reduced: false, visible: true, idleUntil: 0, cardWidth: 160,
+    yaw: 0, yawTarget: 0, pitch: 0, pitchTarget: 0,
+    yawVelocity: 0, pitchVelocity: 0, drag: null, hovered: false,
+    hoverIndex: -1, selected: false, reduced: false, visible: true,
+    idleUntil: 0, mix: 0, mixFrom: 0, mixTo: 0, mixStart: 0,
+    arriving: false, arrivalStart: 0, arrival: 1, suppressClick: false,
   });
 
   useLayoutEffect(() => {
+    if (opening === "arriving") {
+      motionRef.current.arrival = 0;
+      motionRef.current.arriving = true;
+      motionRef.current.arrivalStart = performance.now();
+    }
+  }, [opening]);
+
+  useLayoutEffect(() => {
     const stage = stageRef.current;
-    const elements = cardsRef.current;
+    const scene = sceneRef.current;
+    const elements = cardRefs.current;
     const motion = motionRef.current;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const g = { width: 0, radius: 0, centerX: 0, centerY: 0, heroX: 0, heroY: 0, loaderScale: 1, heroScale: 1, exploreScale: 1 };
     let frameId;
     let lastTime;
-    let centered = -1;
-    let height = cardHeight();
+    let lastCenter = -1;
 
     function wake() {
       if (motion.visible && frameId === undefined) frameId = requestAnimationFrame(frame);
@@ -125,24 +69,49 @@ function CurvedCarousel({ entries, selected, onOpen }) {
     wakeRef.current = wake;
 
     function render() {
-      let nearest = 0;
-      let nearestDistance = Infinity;
-      elements.forEach((element, index) => {
-        const { layer, position, phase } = cards[index];
-        const point = cardPosition(position, phase, motion.scroll, entries.length, height, layer);
-        element.style.transform = `translate3d(calc(-50% + ${point.x}px), calc(-50% + ${point.y}px), ${point.z}px) rotateY(${point.angle}rad) rotateX(${-layer * 13}deg) rotateZ(${point.distance * 1.5}deg) scale(${point.scale})`;
-        element.style.opacity = point.opacity;
-        element.style.zIndex = Math.round(1000 - Math.abs(point.distance) * 10 - Math.abs(layer) * 2);
-        element.style.pointerEvents = Math.abs(point.distance) < 2.8 ? "auto" : "none";
-        if (layer === 0 && Math.abs(point.distance) < nearestDistance) {
-          nearestDistance = Math.abs(point.distance);
+      if (opening === "playing" || opening === "loading") return;
+      const arrival = motion.arriving ? motion.arrival : 1;
+      const hero = arrival * (1 - motion.mix);
+      const expanded = arrival * motion.mix;
+      const pivotX = g.centerX * (1 - arrival) + g.heroX * hero;
+      const pivotY = g.centerY * (1 - arrival) + g.heroY * hero;
+      const scale = g.loaderScale * (1 - arrival) + g.heroScale * hero + g.exploreScale * expanded;
+      const pz = -g.radius * (1 - expanded);
+      pivotRef.current.style.transform = `translate3d(${pivotX}px, ${pivotY}px, ${pz * scale}px) rotateX(${motion.pitch * expanded}rad) rotateY(${motion.yaw * arrival}rad) scale(${scale})`;
+      scene.style.setProperty("--hero-reveal", hero);
+      scene.style.setProperty("--explore-reveal", motion.mix);
+
+      let nearest = -1;
+      let nearestDepth = -Infinity;
+      const sinPitch = Math.sin(motion.pitch * expanded);
+      const cosPitch = Math.cos(motion.pitch * expanded);
+      cards.forEach((card, index) => {
+        const element = elements[index];
+        if (!element) return;
+        const { row, phi } = card;
+        const theta = card.theta + (row % 2 ? motion.yaw * 0.06 : 0);
+        const x = g.radius * Math.cos(phi) * Math.sin(theta);
+        const y = -g.radius * Math.sin(phi);
+        const z = g.radius * Math.cos(phi) * Math.cos(theta);
+        const normal = -sinPitch * Math.sin(phi) + cosPitch * Math.cos(phi) * Math.cos(theta + motion.yaw * arrival);
+        const facing = clamp((normal - 0.12) / 0.4, 0, 1);
+        const rowDelay = Math.abs(row) * 0.08;
+        const settling = motion.arriving ? ease((motion.arrival - rowDelay) / (1 - rowDelay)) : 1;
+        const rowVisibility = Math.abs(row) >= 3 ? 1 - hero * settling : 1;
+        const hoverScale = index === motion.hoverIndex && expanded > 0.9 ? 1.08 : 1;
+        element.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), ${z}px) rotateY(${theta}rad) rotateX(${phi}rad) scale(${rowVisibility * hoverScale})`;
+        element.style.opacity = clamp((facing + expanded * 0.1) * rowVisibility, 0, 1);
+        element.style.zIndex = Math.round(1000 + g.radius * normal);
+        element.style.pointerEvents = facing > 0.15 && rowVisibility > 0.1 && arrival > 0.99 ? "auto" : "none";
+        if (row === 0 && normal > nearestDepth) {
+          nearestDepth = normal;
           nearest = index;
         }
       });
-      if (centered !== nearest) {
-        elements[centered]?.classList.remove("is-center");
+      if (nearest !== lastCenter) {
+        elements[lastCenter]?.classList.remove("is-center");
         elements[nearest]?.classList.add("is-center");
-        centered = nearest;
+        lastCenter = nearest;
       }
     }
 
@@ -151,150 +120,217 @@ function CurvedCarousel({ entries, selected, onOpen }) {
       if (!motion.visible) return;
       const dt = Math.min(2.4, Math.max(0.5, (now - (lastTime ?? now)) / 16.67));
       lastTime = now;
+      if (motion.arriving) {
+        motion.arrival = ease((now - motion.arrivalStart) / (motion.reduced ? 250 : 1400));
+        if (motion.arrival >= 1) {
+          motion.arriving = false;
+          onArrive();
+        }
+      }
+      if (motion.mix !== motion.mixTo) {
+        const progress = ease((now - motion.mixStart) / (motion.reduced ? 250 : 1200));
+        motion.mix = motion.mixFrom + (motion.mixTo - motion.mixFrom) * progress;
+        if (progress >= 1) motion.mix = motion.mixTo;
+      }
       if (!motion.drag && !motion.selected) {
-        if (Math.abs(motion.velocity) > 0.002) {
-          motion.target += motion.velocity * dt;
-          motion.velocity *= Math.pow(0.88, dt);
-        } else if (motion.velocity !== 0) {
-          motion.velocity = 0;
-          motion.target = Math.round(motion.target);
-          motion.idleUntil = now + 2600;
-        } else if (!motion.reduced && !motion.hovered && now > motion.idleUntil) {
-          motion.target += 0.0035 * dt;
+        if (Math.abs(motion.yawVelocity) > 0.00005 || Math.abs(motion.pitchVelocity) > 0.00005) {
+          motion.yawTarget += motion.yawVelocity * dt;
+          motion.pitchTarget = clamp(motion.pitchTarget + motion.pitchVelocity * dt, -1.309, 1.309);
+          motion.yawVelocity *= Math.pow(0.86, dt);
+          motion.pitchVelocity *= Math.pow(0.86, dt);
+        } else if (motion.yawVelocity || motion.pitchVelocity) {
+          motion.yawVelocity = 0;
+          motion.pitchVelocity = 0;
+          if (motion.mixTo === 0) motion.yawTarget = Math.round(motion.yawTarget / (twoPi / 21)) * (twoPi / 21);
+          motion.idleUntil = now + 2200;
+        } else if (!motion.reduced && !motion.hovered && now > motion.idleUntil && !motion.arriving) {
+          motion.yawTarget += 0.0007 * dt;
         }
       }
       const smoothing = motion.reduced ? 1 : 1 - Math.pow(0.92, dt);
-      motion.scroll += (motion.target - motion.scroll) * smoothing;
+      motion.yaw += (motion.yawTarget - motion.yaw) * smoothing;
+      motion.pitch += (motion.pitchTarget - motion.pitch) * smoothing;
       render();
-      if (!motion.reduced && !motion.selected && (!motion.hovered || motion.drag || motion.velocity ||
-        Math.abs(motion.target - motion.scroll) > 0.001)) wake();
+      const transitioning = motion.arriving || motion.mix !== motion.mixTo;
+      const moving = !motion.reduced && !motion.selected && (!motion.hovered || motion.yawVelocity ||
+        motion.pitchVelocity || Math.abs(motion.yawTarget - motion.yaw) > 0.0001 ||
+        Math.abs(motion.pitchTarget - motion.pitch) > 0.0001);
+      if (transitioning || moving) wake();
     }
 
     function resize() {
-      height = elements[0]?.offsetHeight || cardHeight();
-      motion.cardWidth = height * 0.8;
+      const bounds = stage.getBoundingClientRect();
+      g.width = cardWidth();
+      g.radius = g.width * 1.25 / (0.95 * latitudeStep);
+      g.centerX = window.innerWidth / 2 - bounds.left - bounds.width / 2;
+      g.centerY = window.innerHeight / 2 - bounds.top - bounds.height / 2;
+      g.heroX = window.innerWidth <= 900 ? 0 : window.innerWidth * 0.16;
+      g.heroY = window.innerWidth <= 900 ? Math.min(120, bounds.height * 0.09) : 0;
+      g.loaderScale = Math.min(1, Math.min(window.innerHeight * 0.88, window.innerWidth * 0.92) / (2 * g.radius));
+      g.heroScale = window.innerWidth <= 900
+        ? Math.min(0.75, window.innerWidth * 0.9 / (2 * g.radius))
+        : Math.min(1, Math.min(window.innerHeight * 0.78, window.innerWidth * 0.59) / (2 * g.radius));
+      g.exploreScale = Math.min(1, (window.innerWidth <= 720
+        ? window.innerWidth * 0.92
+        : Math.min(window.innerHeight * 0.88, window.innerWidth * 0.8)) / (2 * g.radius * 1.05));
+      stage.style.setProperty("--intro-plane-size", `${Math.min(bounds.width, bounds.height) * 0.3216}px`);
+      stage.style.setProperty("--intro-circle-width", `${Math.min(bounds.width, bounds.height) * 0.3216}px`);
+      stage.style.setProperty("--intro-target-width", `${g.width}px`);
+      stage.style.setProperty("--intro-target-height", `${g.width * 1.25}px`);
+      stage.style.setProperty("--opening-x", `${g.centerX}px`);
+      stage.style.setProperty("--opening-y", `${g.centerY}px`);
+      stage.style.setProperty("--legacy-card-width", `${g.width}px`);
+      elements.forEach((element, index) => {
+        const { theta, phi } = cards[index];
+        const x = g.radius * Math.cos(phi) * Math.sin(theta);
+        const y = -g.radius * Math.sin(phi);
+        const z = g.radius * Math.cos(phi) * Math.cos(theta);
+        element.style.setProperty("--wall-x", `${g.centerX + x * g.loaderScale}px`);
+        element.style.setProperty("--wall-y", `${g.centerY + y * g.loaderScale}px`);
+        element.style.setProperty("--wall-depth", `${(z - g.radius) * g.loaderScale}px`);
+        element.style.setProperty("--wall-angle", `${theta}rad`);
+        element.style.setProperty("--wall-tilt", `${phi}rad`);
+        element.style.setProperty("--wall-scale", g.loaderScale);
+        element.style.setProperty("--wall-opacity", 1);
+      });
       render();
       wake();
     }
+
     const observer = new ResizeObserver(resize);
     const visibility = new IntersectionObserver(([entry]) => {
-      motion.visible = entry.isIntersecting;
+      motion.visible = entry.isIntersecting || motion.mixTo > 0;
       lastTime = undefined;
       if (motion.visible) wake();
     });
     const onPreference = () => { motion.reduced = preference.matches; wake(); };
     const onWheel = (event) => {
+      if (opening || motion.selected) return;
       event.preventDefault();
-      motion.target += (event.deltaX + event.deltaY) / 320;
-      motion.velocity = 0;
+      motion.yawTarget += (event.deltaX + event.deltaY) * 0.002;
+      motion.yawVelocity = 0;
       motion.idleUntil = performance.now() + 2500;
       wake();
     };
-    stage.addEventListener("wheel", onWheel, { passive: false });
     observer.observe(stage);
     visibility.observe(stage);
+    stage.addEventListener("wheel", onWheel, { passive: false });
     preference.addEventListener("change", onPreference);
     onPreference();
     resize();
     return () => {
-      stage.removeEventListener("wheel", onWheel);
       observer.disconnect();
       visibility.disconnect();
+      stage.removeEventListener("wheel", onWheel);
       preference.removeEventListener("change", onPreference);
       cancelAnimationFrame(frameId);
       wakeRef.current = null;
     };
-  }, [cards, entries.length]);
+  }, [cards, onArrive, opening, stageRef]);
 
   useEffect(() => {
     const motion = motionRef.current;
+    motion.mixFrom = motion.mix;
+    motion.mixTo = mode === "explore" ? 1 : 0;
+    motion.mixStart = performance.now();
     motion.selected = Boolean(selected);
-    if (selected) motion.velocity = 0;
+    if (focusedCard && mode === "explore") {
+      motion.yawTarget += nearestAngle(-focusedCard.theta, motion.yawTarget);
+      motion.pitchTarget = -focusedCard.phi;
+    } else if (mode === "hero") motion.pitchTarget = 0;
     wakeRef.current?.();
-  }, [selected]);
+  }, [mode, focusedCard, selected]);
 
   function startDrag(event) {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (opening || selected || !event.isPrimary || event.button !== 0) return;
     const motion = motionRef.current;
-    motion.velocity = 0;
-    motion.drag = { id: event.pointerId, x: event.clientX, startX: event.clientX, moved: false };
-    suppressClickRef.current = false;
+    motion.yawVelocity = 0;
+    motion.pitchVelocity = 0;
+    motion.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, originX: event.clientX, originY: event.clientY, moved: false };
+    motion.suppressClick = false;
   }
 
   function movePointer(event) {
     const motion = motionRef.current;
     const drag = motion.drag;
     if (!drag || drag.id !== event.pointerId) return;
-    if (!drag.moved && Math.abs(event.clientX - drag.startX) > 6) {
+    if (!drag.moved && Math.hypot(event.clientX - drag.originX, event.clientY - drag.originY) > 6) {
       drag.moved = true;
-      suppressClickRef.current = true;
+      motion.suppressClick = true;
       event.currentTarget.setPointerCapture(event.pointerId);
     }
     if (!drag.moved) return;
-    const distance = -(event.clientX - drag.x) / (motion.cardWidth * 0.9);
-    motion.target += distance;
-    motion.velocity = distance * 0.35;
+    const dx = (event.clientX - drag.x) * 0.006;
+    const dy = (event.clientY - drag.y) * 0.006;
+    motion.yawTarget += dx;
+    motion.yawVelocity = dx * 0.25;
+    if (mode === "explore") {
+      motion.pitchTarget = clamp(motion.pitchTarget - dy, -1.309, 1.309);
+      motion.pitchVelocity = -dy * 0.25;
+    }
     drag.x = event.clientX;
+    drag.y = event.clientY;
     wakeRef.current?.();
   }
 
   function finishDrag(event) {
     const motion = motionRef.current;
-    const drag = motion.drag;
-    if (drag?.id !== event.pointerId) return;
+    if (motion.drag?.id !== event.pointerId) return;
     motion.drag = null;
     motion.idleUntil = performance.now() + 2500;
-    if (suppressClickRef.current) window.setTimeout(() => { suppressClickRef.current = false; }, 0);
+    if (motion.suppressClick) window.setTimeout(() => { motion.suppressClick = false; }, 0);
     wakeRef.current?.();
   }
 
-  function selectCard(index, phase, entry) {
-    if (suppressClickRef.current) return;
-    const motion = motionRef.current;
-    const distance = wrap(index + phase - motion.scroll, entries.length);
-    if (Math.abs(distance) < 0.45) onOpen(entry);
-    else {
-      motion.velocity = 0;
-      motion.target = motion.scroll + distance;
-      motion.idleUntil = performance.now() + 3000;
-      wakeRef.current?.();
-    }
-  }
-
   function onKeys(event) {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
+    if (opening || selected) return;
     const motion = motionRef.current;
-    motion.velocity = 0;
-    motion.target = Math.round(motion.target) + (event.key === "ArrowRight" ? 1 : -1);
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      motion.yawTarget += (event.key === "ArrowRight" ? 1 : -1) * twoPi / 21;
+    } else if (mode === "explore" && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+      event.preventDefault();
+      motion.pitchTarget = clamp(motion.pitchTarget + (event.key === "ArrowDown" ? 1 : -1) * latitudeStep, -1.309, 1.309);
+    } else return;
     motion.idleUntil = performance.now() + 2500;
     wakeRef.current?.();
   }
 
   return (
-    <div className="legacy-arc">
-      <div className="legacy-arc-stage" ref={stageRef} role="group"
-        aria-label="Layered Legacy carousel. Drag or use arrow keys to explore." tabIndex={0}
+    <div className="legacy-scene" ref={sceneRef} data-mode={mode} data-opening={opening || undefined}>
+      <div className="legacy-scene-stage" ref={stageRef} data-intro={opening === "playing" || opening === "loading" ? opening : undefined}
+        role="group" aria-label="Legacy projects and achievements. Drag or use arrow keys to rotate." tabIndex={opening ? -1 : 0}
         onKeyDown={onKeys} onPointerDown={startDrag} onPointerMove={movePointer}
         onPointerUp={finishDrag} onPointerCancel={finishDrag} onLostPointerCapture={finishDrag}
-        onPointerEnter={() => { motionRef.current.hovered = true; }}
         onPointerLeave={() => { motionRef.current.hovered = false; wakeRef.current?.(); }}>
-        {cards.map(({ entry, layer, position, phase }, index) => (
-          <button className="legacy-arc-card" key={`${layer}-${entry.entryId}`} type="button"
-            ref={(node) => { cardsRef.current[index] = node; }}
-            aria-label={`${entry.title}, ${entry.year}. View card`}
-            onClick={() => selectCard(position, phase, entry)}>
-            <img src={entry.thumb} alt="" draggable="false" loading={position < 3 ? "eager" : "lazy"} decoding="async" />
-            <span className="legacy-arc-caption">{entry.title}<small>{entry.year}</small></span>
-          </button>
-        ))}
+        <div className="legacy-sphere-pivot" ref={pivotRef}>
+          {cards.map((card, index) => (
+            <button type="button" key={`${card.row}-${card.column}`} className="legacy-tile"
+              ref={(node) => { cardRefs.current[index] = node; }}
+              aria-label={`${card.entry.title}, ${card.entry.year}`}
+              tabIndex={opening ? -1 : 0}
+              onPointerEnter={() => { motionRef.current.hovered = true; motionRef.current.hoverIndex = index; wakeRef.current?.(); }}
+              onPointerLeave={() => { motionRef.current.hovered = false; motionRef.current.hoverIndex = -1; wakeRef.current?.(); }}
+              onClick={() => {
+                if (motionRef.current.suppressClick) return;
+                if (mode === "hero") onExplore(card);
+                else onOpen(card.entry);
+              }}>
+              <img src={card.entry.thumb} alt="" draggable="false" loading={index < 10 ? "eager" : "lazy"} decoding="async" />
+              <span className="legacy-tile-caption">{card.entry.title}<small>{card.entry.year}</small></span>
+            </button>
+          ))}
+        </div>
+        <div className="legacy-opening-mark" aria-hidden="true">
+          <span className="legacy-opening-counter">001</span><img src={logo} width="28" height="24" alt="" /><span>Legacy</span>
+        </div>
       </div>
+      {mode === "explore" && (
+        <>
+          <button type="button" className="legacy-back" onClick={onBack}>← Back</button>
+          <p className="legacy-explore-hint">Drag to rotate · Click a card to open</p>
+        </>
+      )}
     </div>
   );
-}
-
-export default function LegacyCarousel({ stageRef, entries, opening, selected, onOpen }) {
-  return opening
-    ? <IntroTiles stageRef={stageRef} entries={entries} opening={opening} />
-    : <CurvedCarousel entries={entries} selected={selected} onOpen={onOpen} />;
 }
