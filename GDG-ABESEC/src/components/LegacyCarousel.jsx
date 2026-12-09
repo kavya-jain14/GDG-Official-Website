@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import logo from "/logo.webp";
 
 const latitudeStep = 20 * Math.PI / 180;
+const maxPitch = 65 * Math.PI / 180;
+const heroYawLimit = 65 * Math.PI / 180;
 const twoPi = 2 * Math.PI;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const ease = (value) => 1 - Math.pow(1 - clamp(value, 0, 1), 3);
@@ -11,21 +13,27 @@ function makeCards(entries) {
   const radiusInWidths = 1.25 / (0.95 * latitudeStep);
   const all = Array.from({ length: 9 }, (_, index) => index - 4).flatMap((row) => {
     const phi = row * latitudeStep;
-    const columns = Math.max(4, Math.floor(twoPi * radiusInWidths * Math.cos(phi) / 1.08));
+    const columns = Math.max(Math.abs(row) >= 3 ? 6 : 4,
+      Math.floor(twoPi * radiusInWidths * Math.cos(phi) / 1.08));
     return Array.from({ length: columns }, (_, column) => {
       const theta = twoPi * (column + (Math.abs(row) % 2 ? 0.5 : 0)) / columns;
       const imageIndex = ((column * 5 + row * 11) % entries.length + entries.length) % entries.length;
       return { row, column, theta, phi, entry: entries[imageIndex] };
     });
   });
+  const poles = [-1, 1].map((sign) => ({
+    row: sign * 5, column: 0, theta: 0, phi: sign * Math.PI / 2,
+    entry: entries[sign < 0 ? 0 : Math.floor(entries.length / 2)],
+    isPole: true,
+  }));
   const equator = all.filter(({ row }) => row === 0);
   const orbit = Array.from({ length: 10 }, (_, index) => equator[Math.floor(index * equator.length / 10)]);
   const first = new Set(orbit);
-  return [...orbit, ...all.filter((card) => !first.has(card))];
+  return [...orbit, ...all.filter((card) => !first.has(card)), ...poles];
 }
 
 function cardWidth() {
-  return window.innerWidth <= 720 ? window.innerWidth * 0.22 : clamp(window.innerWidth * 0.076, 84, 120);
+  return window.innerWidth <= 720 ? window.innerWidth * 0.22 : clamp(window.innerWidth * 0.06, 72, 104);
 }
 
 export default function LegacyCarousel({
@@ -39,7 +47,7 @@ export default function LegacyCarousel({
   const motionRef = useRef({
     yaw: 0, yawTarget: 0, pitch: 0, pitchTarget: 0,
     yawVelocity: 0, pitchVelocity: 0, drag: null, hovered: false,
-    hoverIndex: -1, selected: false, reduced: false, visible: true,
+    hoverIndex: -1, selected: false, reduced: false, visible: true, inViewport: true,
     idleUntil: 0, mix: 0, mixFrom: 0, mixTo: 0, mixStart: 0,
     arriving: false, arrivalStart: 0, arrival: 1, suppressClick: false,
   });
@@ -88,21 +96,25 @@ export default function LegacyCarousel({
       cards.forEach((card, index) => {
         const element = elements[index];
         if (!element) return;
-        const { row, phi } = card;
-        const theta = card.theta + (row % 2 ? motion.yaw * 0.06 : 0);
+        const { row, phi, isPole } = card;
+        const theta = card.theta + (!isPole && row % 2 ? motion.yaw * 0.06 : 0);
         const x = g.radius * Math.cos(phi) * Math.sin(theta);
         const y = -g.radius * Math.sin(phi);
         const z = g.radius * Math.cos(phi) * Math.cos(theta);
         const normal = -sinPitch * Math.sin(phi) + cosPitch * Math.cos(phi) * Math.cos(theta + motion.yaw * arrival);
         const facing = clamp((normal - 0.12) / 0.4, 0, 1);
+        const yawDistance = Math.abs(nearestAngle(theta + motion.yaw * arrival, 0));
+        const heroWindow = clamp((heroYawLimit - yawDistance) / (10 * Math.PI / 180), 0, 1);
+        const windowVisibility = 1 - hero * (1 - heroWindow);
         const rowDelay = Math.abs(row) * 0.08;
         const settling = motion.arriving ? ease((motion.arrival - rowDelay) / (1 - rowDelay)) : 1;
         const rowVisibility = Math.abs(row) >= 3 ? 1 - hero * settling : 1;
         const hoverScale = index === motion.hoverIndex && expanded > 0.9 ? 1.08 : 1;
-        element.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), ${z}px) rotateY(${theta}rad) rotateX(${phi}rad) scale(${rowVisibility * hoverScale})`;
-        element.style.opacity = clamp((facing + expanded * 0.1) * rowVisibility, 0, 1);
+        element.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), ${z}px) rotateY(${theta}rad) rotateX(${phi}rad) scale(${rowVisibility * hoverScale * (isPole ? 0.8 : 1)})`;
+        element.style.opacity = clamp((facing + expanded * 0.1) * rowVisibility * windowVisibility, 0, 1);
+        element.style.visibility = rowVisibility < 0.001 ? "hidden" : "visible";
         element.style.zIndex = Math.round(1000 + g.radius * normal);
-        element.style.pointerEvents = facing > 0.15 && rowVisibility > 0.1 && arrival > 0.99 ? "auto" : "none";
+        element.style.pointerEvents = facing > 0.15 && rowVisibility > 0.1 && windowVisibility > 0.1 && arrival > 0.99 ? "auto" : "none";
         if (row === 0 && normal > nearestDepth) {
           nearestDepth = normal;
           nearest = index;
@@ -135,7 +147,7 @@ export default function LegacyCarousel({
       if (!motion.drag && !motion.selected) {
         if (Math.abs(motion.yawVelocity) > 0.00005 || Math.abs(motion.pitchVelocity) > 0.00005) {
           motion.yawTarget += motion.yawVelocity * dt;
-          motion.pitchTarget = clamp(motion.pitchTarget + motion.pitchVelocity * dt, -1.309, 1.309);
+          motion.pitchTarget = clamp(motion.pitchTarget + motion.pitchVelocity * dt, -maxPitch, maxPitch);
           motion.yawVelocity *= Math.pow(0.86, dt);
           motion.pitchVelocity *= Math.pow(0.86, dt);
         } else if (motion.yawVelocity || motion.pitchVelocity) {
@@ -180,6 +192,7 @@ export default function LegacyCarousel({
       stage.style.setProperty("--opening-x", `${g.centerX}px`);
       stage.style.setProperty("--opening-y", `${g.centerY}px`);
       stage.style.setProperty("--legacy-card-width", `${g.width}px`);
+      scene.style.setProperty("--legacy-card-height", `${g.width * 1.25}px`);
       elements.forEach((element, index) => {
         const { theta, phi } = cards[index];
         const x = g.radius * Math.cos(phi) * Math.sin(theta);
@@ -191,18 +204,19 @@ export default function LegacyCarousel({
         element.style.setProperty("--wall-angle", `${theta}rad`);
         element.style.setProperty("--wall-tilt", `${phi}rad`);
         element.style.setProperty("--wall-scale", g.loaderScale);
-        element.style.setProperty("--wall-opacity", 1);
+        element.style.setProperty("--wall-opacity", cards[index].isPole ? 0 : 1);
       });
-      render();
+      if (motion.visible) render();
       wake();
     }
 
     const observer = new ResizeObserver(resize);
     const visibility = new IntersectionObserver(([entry]) => {
-      motion.visible = entry.isIntersecting || motion.mixTo > 0;
+      motion.inViewport = entry.isIntersecting;
+      motion.visible = motion.inViewport || motion.mixTo > 0;
       lastTime = undefined;
       if (motion.visible) wake();
-    });
+    }, { rootMargin: "-40% 0px -40% 0px" });
     const onPreference = () => { motion.reduced = preference.matches; wake(); };
     const onWheel = (event) => {
       if (opening || motion.selected) return;
@@ -213,7 +227,7 @@ export default function LegacyCarousel({
       wake();
     };
     observer.observe(stage);
-    visibility.observe(stage);
+    visibility.observe(scene.closest(".legacy-hero-frame"));
     stage.addEventListener("wheel", onWheel, { passive: false });
     preference.addEventListener("change", onPreference);
     onPreference();
@@ -234,9 +248,10 @@ export default function LegacyCarousel({
     motion.mixTo = mode === "explore" ? 1 : 0;
     motion.mixStart = performance.now();
     motion.selected = Boolean(selected);
+    motion.visible = motion.inViewport || mode === "explore";
     if (focusedCard && mode === "explore") {
       motion.yawTarget += nearestAngle(-focusedCard.theta, motion.yawTarget);
-      motion.pitchTarget = -focusedCard.phi;
+      motion.pitchTarget = clamp(-focusedCard.phi, -maxPitch, maxPitch);
     } else if (mode === "hero") motion.pitchTarget = 0;
     wakeRef.current?.();
   }, [mode, focusedCard, selected]);
@@ -265,7 +280,7 @@ export default function LegacyCarousel({
     motion.yawTarget += dx;
     motion.yawVelocity = dx * 0.25;
     if (mode === "explore") {
-      motion.pitchTarget = clamp(motion.pitchTarget - dy, -1.309, 1.309);
+      motion.pitchTarget = clamp(motion.pitchTarget - dy, -maxPitch, maxPitch);
       motion.pitchVelocity = -dy * 0.25;
     }
     drag.x = event.clientX;
@@ -290,7 +305,7 @@ export default function LegacyCarousel({
       motion.yawTarget += (event.key === "ArrowRight" ? 1 : -1) * twoPi / 21;
     } else if (mode === "explore" && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
       event.preventDefault();
-      motion.pitchTarget = clamp(motion.pitchTarget + (event.key === "ArrowDown" ? 1 : -1) * latitudeStep, -1.309, 1.309);
+      motion.pitchTarget = clamp(motion.pitchTarget + (event.key === "ArrowDown" ? 1 : -1) * latitudeStep, -maxPitch, maxPitch);
     } else return;
     motion.idleUntil = performance.now() + 2500;
     wakeRef.current?.();
@@ -307,7 +322,7 @@ export default function LegacyCarousel({
           {cards.map((card, index) => (
             <button type="button" key={`${card.row}-${card.column}`} className="legacy-tile"
               ref={(node) => { cardRefs.current[index] = node; }}
-              aria-label={`${card.entry.title}, ${card.entry.year}`}
+              aria-label={`${card.entry.title}${card.entry.year ? `, ${card.entry.year}` : ""}`}
               tabIndex={opening ? -1 : 0}
               onPointerEnter={() => { motionRef.current.hovered = true; motionRef.current.hoverIndex = index; wakeRef.current?.(); }}
               onPointerLeave={() => { motionRef.current.hovered = false; motionRef.current.hoverIndex = -1; wakeRef.current?.(); }}
@@ -317,7 +332,7 @@ export default function LegacyCarousel({
                 else onOpen(card.entry);
               }}>
               <img src={card.entry.thumb} alt="" draggable="false" loading={index < 10 ? "eager" : "lazy"} decoding="async" />
-              <span className="legacy-tile-caption">{card.entry.title}<small>{card.entry.year}</small></span>
+              <span className="legacy-tile-caption">{card.entry.title}{card.entry.year && <small>{card.entry.year}</small>}</span>
             </button>
           ))}
         </div>

@@ -7,7 +7,7 @@ import { legacyEntries } from "../data/showcase";
 import "../styles/Legacy.css";
 
 const heroCards = legacyEntries.flatMap((entry) => {
-  const year = entry.batchYear || entry.achievement_date?.match(/20\d{2}/)?.[0] || "Year TBC";
+  const year = entry.batchYear || entry.achievement_date?.match(/20\d{2}/)?.[0] || null;
   return [
     { ...entry, year, thumb: `/legacy-thumbs/${entry.image.split("/").pop()}` },
     {
@@ -83,7 +83,7 @@ export default function LegacyPage() {
               <button type="button" className="legacy-overview-close" ref={closeRef} onClick={() => setSelected(null)} aria-label="Close overview">×</button>
               <img src={selected.image || "/logo.webp"} alt="" />
               <div className="legacy-overview-copy">
-                <span>{selected.year} · {selected.type === "projects" ? "Project" : "Achievement"}</span>
+                <span>{selected.year && `${selected.year} · `}{selected.type === "projects" ? "Project" : "Achievement"}</span>
                 <h2 id="legacy-overview-title">{selected.title}</h2>
                 <p>{selected.description || "Description pending."}</p>
                 {selected.credit && <p className="legacy-overview-team">Featured member · {selected.credit}</p>}
