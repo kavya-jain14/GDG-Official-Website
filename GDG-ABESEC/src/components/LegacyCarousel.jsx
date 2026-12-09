@@ -36,6 +36,10 @@ function cardWidth() {
   return window.innerWidth <= 720 ? window.innerWidth * 0.22 : clamp(window.innerWidth * 0.06, 72, 104);
 }
 
+function loaderCardWidth() {
+  return window.innerWidth <= 720 ? window.innerWidth * 0.22 : clamp(window.innerWidth * 0.076, 84, 120);
+}
+
 export default function LegacyCarousel({
   stageRef, entries, opening, mode, focusedCard, selected, onExplore, onBack, onOpen, onArrive,
 }) {
@@ -66,7 +70,7 @@ export default function LegacyCarousel({
     const elements = cardRefs.current;
     const motion = motionRef.current;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const g = { width: 0, radius: 0, centerX: 0, centerY: 0, heroX: 0, heroY: 0, loaderScale: 1, heroScale: 1, exploreScale: 1 };
+    const g = { width: 0, radius: 0, loaderWidth: 0, loaderRadius: 0, centerX: 0, centerY: 0, heroX: 0, heroY: 0, loaderScale: 1, heroScale: 1, exploreScale: 1 };
     let frameId;
     let lastTime;
     let lastCenter = -1;
@@ -81,10 +85,12 @@ export default function LegacyCarousel({
       const arrival = motion.arriving ? motion.arrival : 1;
       const hero = arrival * (1 - motion.mix);
       const expanded = arrival * motion.mix;
+      const radius = g.loaderRadius * (1 - arrival) + g.radius * arrival;
+      const cardScale = 1 + (g.loaderWidth / g.width - 1) * (1 - arrival);
       const pivotX = g.centerX * (1 - arrival) + g.heroX * hero;
       const pivotY = g.centerY * (1 - arrival) + g.heroY * hero;
       const scale = g.loaderScale * (1 - arrival) + g.heroScale * hero + g.exploreScale * expanded;
-      const pz = -g.radius * (1 - expanded);
+      const pz = -radius * (1 - expanded);
       pivotRef.current.style.transform = `translate3d(${pivotX}px, ${pivotY}px, ${pz * scale}px) rotateX(${motion.pitch * expanded}rad) rotateY(${motion.yaw * arrival}rad) scale(${scale})`;
       scene.style.setProperty("--hero-reveal", hero);
       scene.style.setProperty("--explore-reveal", motion.mix);
@@ -98,9 +104,9 @@ export default function LegacyCarousel({
         if (!element) return;
         const { row, phi, isPole } = card;
         const theta = card.theta + (!isPole && row % 2 ? motion.yaw * 0.06 : 0);
-        const x = g.radius * Math.cos(phi) * Math.sin(theta);
-        const y = -g.radius * Math.sin(phi);
-        const z = g.radius * Math.cos(phi) * Math.cos(theta);
+        const x = radius * Math.cos(phi) * Math.sin(theta);
+        const y = -radius * Math.sin(phi);
+        const z = radius * Math.cos(phi) * Math.cos(theta);
         const normal = -sinPitch * Math.sin(phi) + cosPitch * Math.cos(phi) * Math.cos(theta + motion.yaw * arrival);
         const facing = clamp((normal - 0.12) / 0.4, 0, 1);
         const yawDistance = Math.abs(nearestAngle(theta + motion.yaw * arrival, 0));
@@ -110,10 +116,10 @@ export default function LegacyCarousel({
         const settling = motion.arriving ? ease((motion.arrival - rowDelay) / (1 - rowDelay)) : 1;
         const rowVisibility = Math.abs(row) >= 3 ? 1 - hero * settling : 1;
         const hoverScale = index === motion.hoverIndex && expanded > 0.9 ? 1.08 : 1;
-        element.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), ${z}px) rotateY(${theta}rad) rotateX(${phi}rad) scale(${rowVisibility * hoverScale * (isPole ? 0.8 : 1)})`;
+        element.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), ${z}px) rotateY(${theta}rad) rotateX(${phi}rad) scale(${cardScale * rowVisibility * hoverScale * (isPole ? 0.8 : 1)})`;
         element.style.opacity = clamp((facing + expanded * 0.1) * rowVisibility * windowVisibility, 0, 1);
         element.style.visibility = rowVisibility < 0.001 ? "hidden" : "visible";
-        element.style.zIndex = Math.round(1000 + g.radius * normal);
+        element.style.zIndex = Math.round(1000 + radius * normal);
         element.style.pointerEvents = facing > 0.15 && rowVisibility > 0.1 && windowVisibility > 0.1 && arrival > 0.99 ? "auto" : "none";
         if (row === 0 && normal > nearestDepth) {
           nearestDepth = normal;
@@ -174,11 +180,13 @@ export default function LegacyCarousel({
       const bounds = stage.getBoundingClientRect();
       g.width = cardWidth();
       g.radius = g.width * 1.25 / (0.95 * latitudeStep);
+      g.loaderWidth = loaderCardWidth();
+      g.loaderRadius = g.loaderWidth * 1.25 / (0.95 * latitudeStep);
       g.centerX = window.innerWidth / 2 - bounds.left - bounds.width / 2;
       g.centerY = window.innerHeight / 2 - bounds.top - bounds.height / 2;
       g.heroX = window.innerWidth <= 900 ? 0 : window.innerWidth * 0.16;
       g.heroY = window.innerWidth <= 900 ? Math.min(120, bounds.height * 0.09) : 0;
-      g.loaderScale = Math.min(1, Math.min(window.innerHeight * 0.88, window.innerWidth * 0.92) / (2 * g.radius));
+      g.loaderScale = Math.min(1, Math.min(window.innerHeight * 0.88, window.innerWidth * 0.92) / (2 * g.loaderRadius));
       g.heroScale = window.innerWidth <= 900
         ? Math.min(0.75, window.innerWidth * 0.9 / (2 * g.radius))
         : Math.min(1, Math.min(window.innerHeight * 0.78, window.innerWidth * 0.59) / (2 * g.radius));
@@ -187,20 +195,20 @@ export default function LegacyCarousel({
         : Math.min(window.innerHeight * 0.88, window.innerWidth * 0.8)) / (2 * g.radius * 1.05));
       stage.style.setProperty("--intro-plane-size", `${Math.min(bounds.width, bounds.height) * 0.3216}px`);
       stage.style.setProperty("--intro-circle-width", `${Math.min(bounds.width, bounds.height) * 0.3216}px`);
-      stage.style.setProperty("--intro-target-width", `${g.width}px`);
-      stage.style.setProperty("--intro-target-height", `${g.width * 1.25}px`);
+      stage.style.setProperty("--intro-target-width", `${g.loaderWidth}px`);
+      stage.style.setProperty("--intro-target-height", `${g.loaderWidth * 1.25}px`);
       stage.style.setProperty("--opening-x", `${g.centerX}px`);
       stage.style.setProperty("--opening-y", `${g.centerY}px`);
       stage.style.setProperty("--legacy-card-width", `${g.width}px`);
       scene.style.setProperty("--legacy-card-height", `${g.width * 1.25}px`);
       elements.forEach((element, index) => {
         const { theta, phi } = cards[index];
-        const x = g.radius * Math.cos(phi) * Math.sin(theta);
-        const y = -g.radius * Math.sin(phi);
-        const z = g.radius * Math.cos(phi) * Math.cos(theta);
+        const x = g.loaderRadius * Math.cos(phi) * Math.sin(theta);
+        const y = -g.loaderRadius * Math.sin(phi);
+        const z = g.loaderRadius * Math.cos(phi) * Math.cos(theta);
         element.style.setProperty("--wall-x", `${g.centerX + x * g.loaderScale}px`);
         element.style.setProperty("--wall-y", `${g.centerY + y * g.loaderScale}px`);
-        element.style.setProperty("--wall-depth", `${(z - g.radius) * g.loaderScale}px`);
+        element.style.setProperty("--wall-depth", `${(z - g.loaderRadius) * g.loaderScale}px`);
         element.style.setProperty("--wall-angle", `${theta}rad`);
         element.style.setProperty("--wall-tilt", `${phi}rad`);
         element.style.setProperty("--wall-scale", g.loaderScale);
