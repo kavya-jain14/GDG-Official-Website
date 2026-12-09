@@ -41,6 +41,41 @@ const useFinePointer = () => {
   return fine;
 };
 
+export const ShowcaseTabs = ({ activeTab, onChange }) => (
+  <Motion.div
+    initial={{ opacity: 0 }}
+    whileInView={{ opacity: 1 }}
+    viewport={{ once: true }}
+    transition={{ duration: 0.6 }}
+    className="sticky top-0 z-[0] bg-black/80 backdrop-blur-xl border-b border-white/10"
+  >
+    <div className="gdg-container py-(--gdg-heading-gap)">
+      <div className="grid w-full max-w-md grid-cols-2 gap-2 mx-auto">
+        {["projects", "achievements"].map((category) => (
+          <button
+            key={category}
+            type="button"
+            aria-pressed={activeTab === category}
+            onClick={() => onChange(category)}
+            className={`relative min-w-0 px-3 sm:px-10 py-3 sm:py-4 text-xs sm:text-base font-bold tracking-[0.08em] sm:tracking-wider transition-all duration-300 ${
+              activeTab === category ? "text-black" : "text-white hover:text-gray-300"
+            }`}
+          >
+            {activeTab === category && (
+              <Motion.div
+                layoutId="activeTab"
+                className="absolute inset-0 bg-white"
+                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+              />
+            )}
+            <span className="relative z-10">{category.toUpperCase()}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  </Motion.div>
+);
+
 const Showcase = () => {
   const [activeTab, setActiveTab] = useState("projects");
   const hasFinePointer = useFinePointer();
@@ -63,52 +98,7 @@ const Showcase = () => {
         </Link>
       </PageHero>
 
-      <Motion.div
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.6 }}
-        className="sticky top-0 z-[0] bg-black/80 backdrop-blur-xl border-b border-white/10"
-      >
-        <div className="gdg-container py-(--gdg-heading-gap)">
-          <div className="grid w-full max-w-md grid-cols-2 gap-2 mx-auto">
-            <button
-              onClick={() => setActiveTab("projects")}
-              className={`relative min-w-0 px-3 sm:px-10 py-3 sm:py-4 text-xs sm:text-base font-bold tracking-[0.08em] sm:tracking-wider transition-all duration-300 ${
-                activeTab === "projects"
-                  ? "text-black"
-                  : "text-white hover:text-gray-300"
-              }`}
-            >
-              {activeTab === "projects" && (
-                <Motion.div
-                  layoutId="activeTab"
-                  className="absolute inset-0 bg-white"
-                  transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                />
-              )}
-              <span className="relative z-10">PROJECTS</span>
-            </button>
-            <button
-              onClick={() => setActiveTab("achievements")}
-              className={`relative min-w-0 px-3 sm:px-10 py-3 sm:py-4 text-xs sm:text-base font-bold tracking-[0.08em] sm:tracking-wider transition-all duration-300 ${
-                activeTab === "achievements"
-                  ? "text-black"
-                  : "text-white hover:text-gray-300"
-              }`}
-            >
-              {activeTab === "achievements" && (
-                <Motion.div
-                  layoutId="activeTab"
-                  className="absolute inset-0 bg-white"
-                  transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                />
-              )}
-              <span className="relative z-10">ACHIEVEMENTS</span>
-            </button>
-          </div>
-        </div>
-      </Motion.div>
+      <ShowcaseTabs activeTab={activeTab} onChange={setActiveTab} />
 
       <AnimatePresence mode="wait">
         {activeTab === "projects" ? (
@@ -125,7 +115,7 @@ const Showcase = () => {
   );
 };
 
-const ProjectsSection = ({ projects }) => {
+export const ProjectsSection = ({ projects }) => {
   return (
     <Motion.div
       initial={{ opacity: 0 }}
@@ -382,7 +372,7 @@ const ProjectCard = ({ project, index }) => {
   );
 };
 
-const AchievementsSection = ({ achievements }) => {
+export const AchievementsSection = ({ achievements }) => {
   return (
     <Motion.div
       initial={{ opacity: 0 }}

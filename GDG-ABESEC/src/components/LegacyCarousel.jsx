@@ -1,25 +1,46 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import logo from "/logo.webp";
 
-const introCount = 28;
-const goldenAngle = Math.PI * (3 - Math.sqrt(5));
 const step = 22 * Math.PI / 180;
+const layers = [-1, 0, 1];
 
 function wrap(value, period) {
   return ((value + period / 2) % period + period) % period - period / 2;
 }
 
-// The existing loader reads these positions. Keep its tile geometry and markup
-// until its curtain has finished, then mount the new landing interaction.
+function cardHeight() {
+  const phone = window.matchMedia("(max-width: 720px)").matches;
+  return phone
+    ? Math.max(108, Math.min(150, window.innerHeight * 0.16))
+    : Math.max(150, Math.min(235, window.innerHeight * 0.23));
+}
+
+function makeCards(entries) {
+  return layers.flatMap((layer) => entries.map((_, position) => {
+    const index = layer === -1 ? (position * 3 + 1) % entries.length
+      : layer === 1 ? (position * 5 + 2) % entries.length : position;
+    const phase = layer === -1 ? 0.5 : layer === 1 ? -0.5 : 0;
+    return { entry: entries[index], layer, position, phase };
+  }));
+}
+
+function cardPosition(position, phase, scroll, count, height, layer) {
+  const distance = wrap(position + phase - scroll, count);
+  const angle = distance * step;
+  const radius = height * 0.8 / (0.9 * Math.sin(step));
+  const convergence = Math.max(0.48, Math.cos(angle * 0.85));
+  return {
+    distance, angle,
+    x: radius * Math.sin(angle) * (layer ? 0.75 : 1),
+    y: layer * height * 0.93 * convergence + 4 * distance * distance,
+    z: radius * (Math.cos(angle) - 1) - Math.abs(layer) * height * 0.12,
+    scale: Math.max(0.6, 1 - 0.06 * Math.abs(distance)) * (layer ? 0.88 : 1),
+    opacity: Math.max(0, 1 - 0.2 * Math.abs(distance)),
+  };
+}
+
 function IntroTiles({ stageRef, entries, opening }) {
-  const tiles = useMemo(() => Array.from({ length: introCount }, (_, index) => {
-    const y = 1 - 2 * (index + 0.5) / introCount;
-    const horizontal = Math.sqrt(1 - y * y);
-    return {
-      entry: entries[(index * 5) % entries.length],
-      point: [horizontal * Math.sin(index * goldenAngle), y, horizontal * Math.cos(index * goldenAngle)],
-    };
-  }), [entries]);
+  const tiles = useMemo(() => makeCards(entries), [entries]);
 
   useLayoutEffect(() => {
     const stage = stageRef.current;
@@ -27,37 +48,44 @@ function IntroTiles({ stageRef, entries, opening }) {
     const resize = () => {
       const bounds = stage.getBoundingClientRect();
       const radius = Math.min(bounds.width, bounds.height) * 0.48;
+      const height = cardHeight();
+      const centerX = window.innerWidth * (window.innerWidth <= 900 ? 0.5 : 0.68);
+      const localCenterX = bounds.left + bounds.width / 2;
       stage.style.setProperty("--radius", `${radius}px`);
-      stage.style.setProperty("--plane-size", `${radius * 0.62}px`);
       stage.style.setProperty("--intro-plane-size", `${radius * 0.67}px`);
+      stage.style.setProperty("--intro-circle-width", `${radius * 0.67}px`);
+      stage.style.setProperty("--intro-target-width", `${height * 0.8}px`);
+      stage.style.setProperty("--intro-target-height", `${height}px`);
       stage.style.setProperty("--perspective", `${radius * 8}px`);
       stage.style.setProperty("--opening-x", `${(document.documentElement.clientWidth - bounds.width) / 2 - bounds.left}px`);
       stage.style.setProperty("--opening-y", `${(window.innerHeight - bounds.height) / 2 - bounds.top}px`);
 
       elements.forEach((element, index) => {
-        const [x, y, z] = tiles[index].point;
-        const longitude = Math.atan2(x, z) * 180 / Math.PI;
-        const latitude = -Math.asin(y) * 180 / Math.PI;
-        element.style.setProperty("--wall-x", `${x * radius}px`);
-        element.style.setProperty("--wall-y", `${y * radius}px`);
-        element.style.setProperty("--wall-depth", `${z * radius}px`);
-        element.style.setProperty("--wall-angle", `${longitude}deg`);
-        element.style.setProperty("--wall-tilt", `${latitude}deg`);
+        const { layer, position, phase } = tiles[index];
+        const point = cardPosition(position, phase, 0, entries.length, height, layer);
+        element.style.setProperty("--wall-x", `${centerX - localCenterX + point.x}px`);
+        element.style.setProperty("--wall-y", `${point.y}px`);
+        element.style.setProperty("--wall-depth", `${point.z}px`);
+        element.style.setProperty("--wall-angle", `${point.angle * 180 / Math.PI}deg`);
+        element.style.setProperty("--wall-tilt", `${-layer * 13}deg`);
+        element.style.setProperty("--wall-scale", point.scale);
+        element.style.setProperty("--wall-opacity", point.opacity);
       });
     };
 
     const observer = new ResizeObserver(resize);
     observer.observe(stage);
+    window.addEventListener("resize", resize);
     resize();
-    return () => observer.disconnect();
-  }, [stageRef, tiles]);
+    return () => { observer.disconnect(); window.removeEventListener("resize", resize); };
+  }, [stageRef, tiles, entries.length]);
 
   return (
     <div className="legacy-carousel">
       <div className="legacy-carousel-stage" ref={stageRef} data-intro={opening}>
         <div className="legacy-carousel-shell">
-          {tiles.map(({ entry }, index) => (
-            <div key={index} className="legacy-tile" aria-hidden="true">
+          {tiles.map(({ entry, layer, position }, index) => (
+            <div key={`${layer}-${position}`} className="legacy-tile" aria-hidden="true">
               <img src={entry.thumb} alt="" draggable="false" loading={index < 10 ? "eager" : "lazy"} decoding="async" />
             </div>
           ))}
@@ -73,23 +101,23 @@ function IntroTiles({ stageRef, entries, opening }) {
 function CurvedCarousel({ entries, selected, onOpen }) {
   const stageRef = useRef(null);
   const cardsRef = useRef([]);
+  const cards = useMemo(() => makeCards(entries), [entries]);
   const wakeRef = useRef(null);
   const suppressClickRef = useRef(false);
   const motionRef = useRef({
     scroll: 0, target: 0, velocity: 0, drag: null, hovered: false,
-    selected: false, reduced: false, visible: true, idleUntil: 0, cardWidth: 260,
+    selected: false, reduced: false, visible: true, idleUntil: 0, cardWidth: 160,
   });
 
   useLayoutEffect(() => {
     const stage = stageRef.current;
-    const cards = cardsRef.current;
+    const elements = cardsRef.current;
     const motion = motionRef.current;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frameId;
     let lastTime;
     let centered = -1;
-    let cardWidth = 260;
-    let radius = 770;
+    let height = cardHeight();
 
     function wake() {
       if (motion.visible && frameId === undefined) frameId = requestAnimationFrame(frame);
@@ -99,26 +127,21 @@ function CurvedCarousel({ entries, selected, onOpen }) {
     function render() {
       let nearest = 0;
       let nearestDistance = Infinity;
-      cards.forEach((card, index) => {
-        const distance = wrap(index - motion.scroll, entries.length);
-        const angle = distance * step;
-        const x = radius * Math.sin(angle);
-        const z = radius * Math.cos(angle) - radius;
-        const y = 8 * distance * distance;
-        const scale = Math.max(0.6, 1 - 0.06 * Math.abs(distance));
-        const opacity = Math.max(0, 1 - 0.2 * Math.abs(distance));
-        card.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), ${z}px) rotateY(${angle}rad) rotateZ(${distance * 1.5}deg) scale(${scale})`;
-        card.style.opacity = opacity;
-        card.style.zIndex = Math.round(1000 - Math.abs(distance) * 10);
-        card.style.pointerEvents = Math.abs(distance) < 2.8 ? "auto" : "none";
-        if (Math.abs(distance) < nearestDistance) {
-          nearestDistance = Math.abs(distance);
+      elements.forEach((element, index) => {
+        const { layer, position, phase } = cards[index];
+        const point = cardPosition(position, phase, motion.scroll, entries.length, height, layer);
+        element.style.transform = `translate3d(calc(-50% + ${point.x}px), calc(-50% + ${point.y}px), ${point.z}px) rotateY(${point.angle}rad) rotateX(${-layer * 13}deg) rotateZ(${point.distance * 1.5}deg) scale(${point.scale})`;
+        element.style.opacity = point.opacity;
+        element.style.zIndex = Math.round(1000 - Math.abs(point.distance) * 10 - Math.abs(layer) * 2);
+        element.style.pointerEvents = Math.abs(point.distance) < 2.8 ? "auto" : "none";
+        if (layer === 0 && Math.abs(point.distance) < nearestDistance) {
+          nearestDistance = Math.abs(point.distance);
           nearest = index;
         }
       });
       if (centered !== nearest) {
-        cards[centered]?.classList.remove("is-center");
-        cards[nearest]?.classList.add("is-center");
+        elements[centered]?.classList.remove("is-center");
+        elements[nearest]?.classList.add("is-center");
         centered = nearest;
       }
     }
@@ -148,9 +171,8 @@ function CurvedCarousel({ entries, selected, onOpen }) {
     }
 
     function resize() {
-      cardWidth = cards[0].offsetWidth;
-      motion.cardWidth = cardWidth;
-      radius = cardWidth / (0.9 * Math.sin(step));
+      height = elements[0]?.offsetHeight || cardHeight();
+      motion.cardWidth = height * 0.8;
       render();
       wake();
     }
@@ -182,7 +204,7 @@ function CurvedCarousel({ entries, selected, onOpen }) {
       cancelAnimationFrame(frameId);
       wakeRef.current = null;
     };
-  }, [entries]);
+  }, [cards, entries.length]);
 
   useEffect(() => {
     const motion = motionRef.current;
@@ -226,14 +248,14 @@ function CurvedCarousel({ entries, selected, onOpen }) {
     wakeRef.current?.();
   }
 
-  function selectCard(index, entry) {
+  function selectCard(index, phase, entry) {
     if (suppressClickRef.current) return;
     const motion = motionRef.current;
-    const distance = wrap(index - motion.scroll, entries.length);
+    const distance = wrap(index + phase - motion.scroll, entries.length);
     if (Math.abs(distance) < 0.45) onOpen(entry);
     else {
       motion.velocity = 0;
-      motion.target = Math.round(motion.scroll + distance);
+      motion.target = motion.scroll + distance;
       motion.idleUntil = performance.now() + 3000;
       wakeRef.current?.();
     }
@@ -252,18 +274,17 @@ function CurvedCarousel({ entries, selected, onOpen }) {
   return (
     <div className="legacy-arc">
       <div className="legacy-arc-stage" ref={stageRef} role="group"
-        aria-label="Curved Legacy carousel. Drag or use arrow keys to explore." tabIndex={0}
+        aria-label="Layered Legacy carousel. Drag or use arrow keys to explore." tabIndex={0}
         onKeyDown={onKeys} onPointerDown={startDrag} onPointerMove={movePointer}
         onPointerUp={finishDrag} onPointerCancel={finishDrag} onLostPointerCapture={finishDrag}
         onPointerEnter={() => { motionRef.current.hovered = true; }}
         onPointerLeave={() => { motionRef.current.hovered = false; wakeRef.current?.(); }}>
-        {entries.map((entry, index) => (
-          <button className="legacy-arc-card" key={entry.entryId} type="button"
+        {cards.map(({ entry, layer, position, phase }, index) => (
+          <button className="legacy-arc-card" key={`${layer}-${entry.entryId}`} type="button"
             ref={(node) => { cardsRef.current[index] = node; }}
-            data-index={index}
             aria-label={`${entry.title}, ${entry.year}. View card`}
-            onClick={() => selectCard(index, entry)}>
-            <img src={entry.thumb} alt="" draggable="false" loading={index < 4 || index > entries.length - 3 ? "eager" : "lazy"} decoding="async" />
+            onClick={() => selectCard(position, phase, entry)}>
+            <img src={entry.thumb} alt="" draggable="false" loading={position < 3 ? "eager" : "lazy"} decoding="async" />
             <span className="legacy-arc-caption">{entry.title}<small>{entry.year}</small></span>
           </button>
         ))}

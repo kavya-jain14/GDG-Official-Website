@@ -15,6 +15,8 @@ export function runLegacyIntro(stage, curtain, onComplete) {
     angleToWall: Number.parseFloat(element.style.getPropertyValue("--wall-angle")),
     tilt: Number.parseFloat(element.style.getPropertyValue("--wall-tilt")),
     depth: Number.parseFloat(element.style.getPropertyValue("--wall-depth")),
+    targetScale: Number.parseFloat(element.style.getPropertyValue("--wall-scale")),
+    targetOpacity: Number.parseFloat(element.style.getPropertyValue("--wall-opacity")),
     fade: 0,
     scale: 0.01,
     collapse: 0,
@@ -26,6 +28,9 @@ export function runLegacyIntro(stage, curtain, onComplete) {
   const burst = { t: 0 };
   const dock = { t: 0 };
   const progress = { value: 1 };
+  const circleWidth = Number.parseFloat(stage.style.getPropertyValue("--intro-circle-width"));
+  const targetWidth = Number.parseFloat(stage.style.getPropertyValue("--intro-target-width"));
+  const targetHeight = Number.parseFloat(stage.style.getPropertyValue("--intro-target-height"));
 
   function draw(time) {
     const orbitTime = Math.min(burstAt, Math.max(time, orbitAt));
@@ -35,6 +40,8 @@ export function runLegacyIntro(stage, curtain, onComplete) {
     const overshoot = 1 + 0.1 * Math.sin(Math.PI * burst.t);
     stage.style.setProperty("--intro-dock", dock.t);
     stage.style.setProperty("--intro-burst", burst.t);
+    stage.style.setProperty("--intro-width", `${lerp(circleWidth, targetWidth, burst.t)}px`);
+    stage.style.setProperty("--intro-height", `${lerp(circleWidth * 9 / 16, targetHeight, burst.t)}px`);
 
     for (const [index, card] of cards.entries()) {
       const visibleInCircle = index < 10;
@@ -42,14 +49,14 @@ export function runLegacyIntro(stage, curtain, onComplete) {
       const radius = visibleInCircle ? 0.34 * (1 - card.collapse) : 0;
       const x = Math.cos(heading) * radius * (1 - burst.t) * overshoot;
       const y = Math.sin(heading) * radius * (1 - burst.t) * overshoot;
-      const scale = lerp(lerp(card.scale, 0.43, card.collapse), 1, burst.t);
+      const scale = lerp(lerp(card.scale, 0.43, card.collapse), card.targetScale, burst.t);
       card.element.style.setProperty("--intro-x", x);
       card.element.style.setProperty("--intro-y", y);
       card.element.style.setProperty("--intro-scale", scale);
       card.element.style.setProperty("--intro-longitude", `${card.angleToWall * burst.t}deg`);
       card.element.style.setProperty("--intro-latitude", `${card.tilt * burst.t}deg`);
       card.element.style.setProperty("--intro-radius", `${card.depth * burst.t}px`);
-      card.element.style.setProperty("--intro-opacity", lerp(card.fade, 1, burst.t));
+      card.element.style.setProperty("--intro-opacity", lerp(card.fade, card.targetOpacity, burst.t));
     }
     counter.textContent = String(Math.round(progress.value)).padStart(3, "0");
   }

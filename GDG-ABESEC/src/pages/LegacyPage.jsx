@@ -1,39 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence } from "framer-motion";
 import LegacyIntro from "../components/LegacyIntro";
-import LegacyWallGallery from "../components/LegacyWallGallery";
 import LegacyCarousel from "../components/LegacyCarousel";
+import { AchievementsSection, ProjectsSection, ShowcaseTabs } from "./AchivementPage";
 import Footer from "../components/Footer";
 import { HeroGrid } from "../components/PageHero";
-import { legacyEntries } from "../data/showcase";
+import { legacyBatches, legacyEntries } from "../data/showcase";
 import "../styles/Legacy.css";
 
-const projectCards = legacyEntries.filter((entry) => entry.type === "projects").map((entry) => ({
+const heroCards = legacyEntries.map((entry) => ({
   ...entry,
-  year: entry.batchYear || "Year TBC",
+  year: entry.batchYear || entry.achievement_date?.match(/20\d{2}/)?.[0] || "Year TBC",
   thumb: `/legacy-thumbs/${entry.image.split("/").pop()}`,
 }));
-const eventSets = [
-  { title: "Exora", year: "2026", description: "A showcase of student projects, demos, and ideas.", photos: ["exora1", "exora2", "exora3"] },
-  { title: "MTG 2.0", year: "2025", description: "Talks and workshops across emerging technology.", photos: ["mtg1", "mtg2", "mtg3"] },
-  { title: "Hackheaven 2.0", year: "2025", description: "A collaborative 24-hour coding marathon.", photos: ["hackheaven1", "hackheaven2", "hackheaven3"] },
-  { title: "Tech Winter Break", year: "2024", description: "Community talks and developer connections.", photos: ["techwinter1", "techwinter2", "techwinter3"] },
-];
-const heroCards = [
-  ...projectCards,
-  ...eventSets.flatMap((event) => event.photos.map((photo) => ({
-    entryId: photo,
-    title: event.title,
-    year: event.year,
-    type: "events",
-    description: event.description,
-    image: `/${photo}.webp`,
-    thumb: `/legacy-thumbs/${photo}.webp`,
-  }))),
-];
-const categories = [
-  { id: "projects", label: "Projects" },
-  { id: "achievements", label: "Achievements" },
-];
+const archivedProjects = legacyBatches.flatMap((batch) => batch.projects);
+const archivedAchievements = legacyBatches.flatMap((batch) => batch.achievements);
 
 export default function LegacyPage() {
   const [opening, setOpening] = useState(() => (
@@ -103,24 +84,17 @@ export default function LegacyPage() {
           </div>
         )}
 
-        <div className="legacy-archive-pin">
         <section id="legacy-archive" className="gdg-section legacy-archive" aria-labelledby="legacy-archive-heading">
           <div className="gdg-container legacy-archive-header">
             <h2 id="legacy-archive-heading" className="gdg-page-title">Explore the archive</h2>
-            <div className="legacy-filters" role="group" aria-label="Legacy work type">
-              {categories.map((category) => (
-                <button
-                  key={category.id}
-                  type="button"
-                  aria-pressed={selectedCategory === category.id}
-                  onClick={() => setSelectedCategory(category.id)}
-                >{category.label}</button>
-              ))}
-            </div>
           </div>
-          <LegacyWallGallery entries={legacyEntries.filter((entry) => entry.type === selectedCategory)} onOpen={setSelected} selected={selected} />
+          <ShowcaseTabs activeTab={selectedCategory} onChange={setSelectedCategory} />
+          <AnimatePresence mode="wait">
+            {selectedCategory === "projects"
+              ? <ProjectsSection key="projects" projects={archivedProjects} />
+              : <AchievementsSection key="achievements" achievements={archivedAchievements} />}
+          </AnimatePresence>
         </section>
-        </div>
         </main>
         <Footer />
       </div>
