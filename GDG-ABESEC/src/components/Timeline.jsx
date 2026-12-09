@@ -236,7 +236,7 @@ const EventsTimelineWithUpcoming = () => {
     };
 
     return (
-      <section className="w-full bg-black px-3 py-8 sm:px-4 sm:py-10 md:py-14" style={{ perspective: 1200 }}>
+      <section className="gdg-container gdg-section bg-black" style={{ perspective: 1200 }}>
         <a
           ref={areaRef}
           href={upcomingEvent.link}
@@ -364,7 +364,7 @@ const EventsTimelineWithUpcoming = () => {
   return (
     <>
       <div className="sticky top-0 bg-black/80 backdrop-blur-xl border-b border-white/10">
-        <div className="container mx-auto px-4 py-6">
+        <div className="gdg-container py-(--gdg-heading-gap)">
           <div className="flex justify-center gap-2">
             <button
               onClick={() => setShowPast(false)}
@@ -481,11 +481,11 @@ const EventsTimelineWithUpcoming = () => {
             animation: 'slideInFromLeft 0.5s ease-out'
           }}
         >
-          <div className="min-h-screen bg-black py-20 px-4">
-            <div className="max-w-6xl mx-auto">
-              <h1 className="text-5xl font-bold text-center text-white mb-4">
+          <div className="gdg-section bg-black">
+            <div className="gdg-container max-w-6xl">
+              <h2 className="gdg-section-title mb-4 text-center font-bold text-white">
                 Our Journey
-              </h1>
+              </h2>
               <p className="text-center text-gray-400 mb-16 text-lg">
                 Celebrating moments that shaped our community
               </p>

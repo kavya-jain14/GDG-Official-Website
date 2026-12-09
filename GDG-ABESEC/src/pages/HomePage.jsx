@@ -4,7 +4,6 @@ import About from "../components/About";
 import OrganisersAndActingGenerals from "../components/OrganiserAndActingGenerals";
 import Footer from "../components/Footer";
 import WhyJoinGDG from "../components/WhyJoinGDG";
-import ScrollProgressBar from "../components/ScrollProgressBar";
 import CursorTrail from "../components/ui/CursorTrail";
 import AnimatedIconsSection from "../components/AnimatedIconsSection";
 
@@ -12,7 +11,6 @@ export default function HomePage() {
   return (
     <>
       <div className="w-full  overflow-x-hidden">
-        <ScrollProgressBar />
         <CursorTrail />
         <Home />
         <About />

@@ -386,7 +386,7 @@ const AnimatedIconsSection = () => {
         </div>
       </div>
 
-      <style jsx>{`
+      <style>{`
         @keyframes scroll-infinite {
           from {
             transform: translateX(0);

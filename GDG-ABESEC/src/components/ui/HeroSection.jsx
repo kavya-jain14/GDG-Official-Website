@@ -124,7 +124,7 @@ export function HeroSection() {
   }, []);
 
   return (
-    <div className="min-h-screen h-auto md:h-screen mb-18 bg-gradient-to-br from-[#1a1d18] via-black to-[#1a2a3a] text-[#e6e1d7] font-primary overflow-hidden relative w-full">
+    <div className="gdg-hero relative flex w-full items-center overflow-hidden bg-gradient-to-br from-[#1a1d18] via-black to-[#1a2a3a] text-[#e6e1d7]">
       <svg className="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
@@ -331,11 +331,10 @@ export function HeroSection() {
       <div className="floating-element" style={{ top: "40%", left: "10%", animationDelay: "6s" }}></div>
       <div className="floating-element" style={{ top: "75%", left: "90%", animationDelay: "6.5s" }}></div>
 
-  <div className="relative z-10 min-h-screen h-auto md:h-full flex flex-col justify-between items-center px-8 py-12 md:px-16 md:py-20">
-  <div className="text-center mt-20 sm:mt-24 md:mt-10">
-    <h2
-      className="text-xs md:text-sm font-mono font-light mt-10 md:mt-12 uppercase tracking-[0.2em] opacity-80"
-      style={{ color: "rgba(230, 240, 255, 0.85)" }}
+  <div className="gdg-container gdg-hero-copy relative z-10 text-center">
+  <div>
+    <p
+      className="gdg-hero-note uppercase"
     >
       <span 
         className="word inline-block" 
@@ -457,7 +456,7 @@ export function HeroSection() {
       >
         leaders.
       </span>
-    </h2>
+    </p>
     <div
       className="mt-4 w-16 h-px opacity-30 mx-auto"
       style={{
@@ -466,12 +465,12 @@ export function HeroSection() {
     ></div>
   </div>
 
-  <div className="text-center max-w-4xl mx-auto relative mt-0 md:mt-0">
+  <div className="gdg-hero-copy text-center">
     <h1
-      className="text-3xl md:text-5xl lg:text-6xl font-extralight leading-tight tracking-tight"
+      className="gdg-page-title font-extralight"
       style={{ color: colors[50] }}
     >
-      <div className="mb-6 md:mb-4 md:mb-6">
+      <span className="block">
         <span 
           className="word inline-block" 
           data-delay="1100"
@@ -533,7 +532,7 @@ export function HeroSection() {
           with
         </span>{" "}
         <span 
-          className="word inline-block md:text-[4.4rem]" 
+          className="word inline-block"
           data-delay="1600"
           style={{
             opacity: 0,
@@ -545,7 +544,7 @@ export function HeroSection() {
           Google
         </span>{" "}
         <span 
-          className="word inline-block md:text-[4.4rem]" 
+          className="word inline-block"
           data-delay="1700"
           style={{
             opacity: 0,
@@ -557,7 +556,7 @@ export function HeroSection() {
           Developer
         </span>{" "}
         <span 
-          className="word inline-block md:text-[4.4rem]" 
+          className="word inline-block"
           data-delay="1800"
           style={{
             opacity: 0,
@@ -569,7 +568,7 @@ export function HeroSection() {
           Groups
         </span>{" "}
         <span 
-          className="word inline-block md:text-[4.4rem]" 
+          className="word inline-block"
           data-delay="1900"
           style={{
             opacity: 0,
@@ -578,7 +577,7 @@ export function HeroSection() {
             transition: "all 0.8s cubic-bezier(0.4, 0, 0.2, 1)"
           }}
         >
-          On
+          on
         </span>{" "}
         <span 
           className="word inline-block" 
@@ -604,10 +603,10 @@ export function HeroSection() {
         >
           ABESEC
         </span>{" "}
-      </div>
-      <div
-        className="text-xl md:text-2xl lg:text-3xl mt-8 sm:mt-10 md:mt-20 font-thin leading-relaxed"
-        style={{ color: "rgba(230, 240, 255, 0.85)" }}
+      </span>
+    </h1>
+      <p
+        className="gdg-hero-summary"
       >
         <span 
           className="word inline-block" 
@@ -717,12 +716,9 @@ export function HeroSection() {
         >
           innovate.
         </span>
-      </div>
-    </h1>
+      </p>
   </div>
 
-  {/* Bottom spacer for mobile */}
-  <div className="block md:hidden h-20"></div>
 </div>
 
       <div
@@ -734,7 +730,7 @@ export function HeroSection() {
         }}
       ></div>
 
-      <style jsx>{`
+      <style>{`
         @keyframes fadeInDots {
           to {
             opacity: 1;

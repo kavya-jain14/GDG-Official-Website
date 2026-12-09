@@ -1,5 +1,4 @@
 "use client";
-import React from "react";
 import {
   Mail,
   Phone,
@@ -16,14 +15,15 @@ function Footer() {
   // Footer link data
   const footerLinks = [
     {
-      title: "Quick Links",
+      title: "Quick links",
       links: [
         { label: "Home", href: "/" },
         { label: "Events", href: "/events" },
         { label: "Team", href: "/team" },
         { label: "Showcase", href: "/achievements" },
+        { label: "Legacy", href: "/legacy" },
         { label: "Contact", href: "/contact" },
-        { label: "Back to Top", action:"scrollTop" },
+        { label: "Back to top", action: "scrollTop" },
       ],
     },
   ];
@@ -68,11 +68,11 @@ function Footer() {
   ];
 
   return (
-    <footer className="bg-[#0F0F11]/10 relative h-fit rounded-3xl overflow-hidden mx-2 my-4 sm:mx-4 sm:my-6 md:m-8">
-      <div className="max-w-7xl mx-auto px-3 py-4 sm:px-4 sm:py-7 lg:p-8 relative z-50 text-gray-300">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-8 lg:gap-16 pb-3 md:pb-12">
+    <footer className="relative isolate overflow-hidden bg-[#0F0F11]/10 text-sm text-gray-300">
+      <div className="gdg-container relative z-10 flex flex-col gap-(--gdg-heading-gap) pt-(--gdg-section-space) pb-4">
+        <div className="grid grid-cols-1 gap-(--gdg-content-gap) sm:grid-cols-2 lg:grid-cols-3">
           {/* Brand section */}
-          <div className="flex flex-col space-y-2 md:col-span-2 md:order-1 md:items-center lg:col-span-1 lg:order-none items-center md:items-center lg:items-start text-center lg:text-left mb-6 md:mb-8 lg:mb-0">
+          <div className="flex min-w-0 flex-col items-center gap-2 text-center sm:col-span-2 lg:col-span-1 lg:items-start lg:text-left">
             <div className="flex items-center justify-center lg:justify-start gap-2">
               <img src="/logo.webp" alt="GDG Logo" className="h-7 w-7 sm:h-8 sm:w-8 lg:h-10 lg:w-10 object-contain"/>
               {/* ONE LINE — Mobile & Tablet */}
@@ -100,7 +100,7 @@ function Footer() {
           {/* Footer link sections */}
           {footerLinks.map((section) => (
             <div key={section.title} className="mx-auto w-fit md:order-2 lg:order-none">
-              <h4 className="text-white text-lg font-semibold mb-2 md:mb-6 text-center">
+              <h4 className="mb-3 text-center text-base font-semibold text-white sm:text-left">
                 {section.title}
               </h4>
               <ul className="grid grid-cols-2 gap-x-8 gap-y-3">
@@ -130,12 +130,12 @@ function Footer() {
 
           {/* Contact section */}
           <div className="md:order-3 lg:order-none">
-            <h4 className="text-white text-lg font-semibold mb-6 text-center lg:text-left">
-              Contact Us
+            <h4 className="mb-3 text-center text-base font-semibold text-white sm:text-left">
+              Contact us
             </h4>
-            <ul className="space-y-1.5 flex flex-col items-center md:items-start">
+            <ul className="flex min-w-0 flex-col items-center gap-2 sm:items-start">
               {contactInfo.map((item, i) => (
-                <li key={i} className="flex items-center space-x-3">
+                <li key={i} className="flex min-w-0 items-center gap-3 [&>svg]:shrink-0">
                   {item.icon}
                   {item.href ? (
                     <a
@@ -145,7 +145,7 @@ function Footer() {
                       {item.text}
                     </a>
                   ) : (
-                    <span className="hover:text-[#3ca2fa] transition-colors text-sm break-words max-w-[98%]">
+                    <span className="min-w-0 text-left">
                       {item.text}
                     </span>
                   )}
@@ -155,12 +155,8 @@ function Footer() {
           </div>
         </div>
 
-        <hr className="border-t border-gray-700/80 my-4 sm:my-6" />
-
-        {/* Footer bottom */}
-        <div className="flex flex-col md:flex-row justify-between items-center text-sm space-y-3 md:space-y-0 pb-6 lg:pb-2 relative z-20">
-          {/* Social icons */}
-          <div className="flex items-center space-x-4">
+        <div className="gdg-footer-meta flex flex-wrap items-center justify-center gap-x-6 gap-y-2 sm:justify-between">
+          <div className="flex items-center gap-1">
             {socialLinks.map(({ icon, label, href, hoverColor }) => (
               <a
                 key={label}
@@ -168,23 +164,23 @@ function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={label}
-                className={`text-gray-400 p-1 rounded-lg hover:bg-white/5 transition-all ${hoverColor}`}
+                className={`grid size-11 place-items-center rounded-lg text-gray-400 transition-colors hover:bg-white/5 ${hoverColor}`}
               >
                 {icon}
               </a>
             ))}
           </div>
 
-          {/* Copyright */}
-          <p className="text-center md:text-left text-gray-400 text-xs sm:text-sm">
+          <p className="text-center text-gray-400 sm:text-left">
             &copy; {new Date().getFullYear()} GDG ABESEC. All rights reserved.
           </p>
         </div>
-      </div>
 
-      {/* Text hover effect - cleanly separated below with proper padding and margin */}
-      <div className="lg:flex hidden h-[30rem] -mt-52 -mb-36 pointer-events-none z-0">
-        <TextHoverEffect text="GDG ABESEC" className="pointer-events-auto" />
+        <hr className="gdg-footer-divider border-t border-gray-700/80" />
+
+        <div className="gdg-footer-wordmark mx-auto w-full max-w-6xl aspect-[300/66]" aria-hidden="true">
+          <TextHoverEffect text="GDG ABESEC" />
+        </div>
       </div>
 
       <FooterBackgroundGradient />

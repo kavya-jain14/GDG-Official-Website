@@ -2,11 +2,108 @@
 @import 'tailwindcss';
 /* @plugin 'lightswind/plugin'; */
 @plugin "tailwindcss/plugin";
+
+:root {
+  --gdg-gutter: clamp(1rem, 3.2vw, 2.5rem);
+  --gdg-section-space: clamp(2.75rem, 6vw, 5rem);
+  --gdg-content-gap: clamp(1.25rem, 3.5vw, 2.75rem);
+  --gdg-heading-gap: clamp(1rem, 2.5vw, 1.75rem);
+  --gdg-hero-top: clamp(7rem, 16vw, 9rem);
+  --gdg-page-title: clamp(2.125rem, 5vw, 4.5rem);
+  --gdg-section-title: clamp(1.75rem, 4vw, 3.25rem);
+  --gdg-summary-size: clamp(.9375rem, 1.5vw, 1.125rem);
+}
+
 html, body {
   overflow-x: hidden;
-  font-family: sans-serif;
+  scrollbar-width: none;
+  font-family: Inter, system-ui, sans-serif;
   scroll-behavior: smooth;
   background: #0a0a0a;
+}
+
+@media (min-width: 64rem) {
+  :root { --gdg-hero-top: 11.5rem; }
+}
+
+.gdg-container {
+  width: min(80rem, calc(100% - 2 * var(--gdg-gutter)));
+  margin-inline: auto;
+}
+
+.gdg-section { padding-block: var(--gdg-section-space); }
+
+.gdg-hero {
+  min-height: min(100svh, 46rem);
+  padding-block: var(--gdg-hero-top) var(--gdg-section-space);
+}
+
+.gdg-page-title {
+  font-size: var(--gdg-page-title);
+  line-height: 1.12;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+
+.gdg-display-title {
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.gdg-title-underline {
+  padding-bottom: .18em;
+  background: linear-gradient(#fff, #fff) no-repeat center bottom;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.gdg-section-title {
+  font-size: var(--gdg-section-title);
+  line-height: 1.15;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+
+.gdg-hero-copy {
+  display: grid;
+  justify-items: center;
+  gap: var(--gdg-heading-gap);
+  max-width: 72rem;
+}
+
+.gdg-hero-summary {
+  max-width: 48rem;
+  font-size: var(--gdg-summary-size);
+  line-height: 1.65;
+  color: #a3a3a3;
+  text-wrap: pretty;
+}
+
+.gdg-hero-eyebrow {
+  display: inline-block;
+  padding: .375rem .75rem;
+  background: #fff;
+  color: #000;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.gdg-hero-note {
+  color: #a3a3a3;
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: .08em;
+  text-wrap: balance;
+}
+
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+
+@media (max-width: 63.999rem) {
+  html:has(#gdg-mobile-navigation) { overflow: hidden; }
 }
 
 .space-mono-regular {

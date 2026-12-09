@@ -1,6 +1,6 @@
 "use client";
-import React, { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
   IconHome,
   IconInfoCircle,
@@ -10,6 +10,7 @@ import {
   IconMenu2,
   IconX,
   IconAward,
+  IconArchive,
 } from "@tabler/icons-react";
 import {
   AnimatePresence,
@@ -18,9 +19,7 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
-import { useEffect } from "react";
-
-const MotionLink = motion(Link);
+const MotionLink = motion.create(Link);
 
 function cn(...classes) {
   return classes.filter(Boolean).join(" ");
@@ -57,17 +56,16 @@ export const FloatingDock = ({
 const FloatingDockMobile = ({ items, className }) => {
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-    return () => (document.body.style.overflow = "");
-  }, [open]);
-
   return (
     <>
       <div
-        className={cn("fixed top-4 right-4 z-[120] block lg:hidden", className)}
+        className={cn("fixed top-4 right-(--gdg-gutter) z-[120] block lg:hidden", !open && className)}
       >
         <button
+          type="button"
+          aria-label={open ? "Close navigation" : "Open navigation"}
+          aria-expanded={open}
+          aria-controls="gdg-mobile-navigation"
           onClick={() => setOpen((prev) => !prev)}
           className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-50 dark:bg-neutral-900 shadow-lg"
         >
@@ -99,34 +97,39 @@ const FloatingDockMobile = ({ items, className }) => {
 
       <AnimatePresence>
         {open && (
-          <motion.div
+          <motion.nav
+            id="gdg-mobile-navigation"
+            aria-label="Main navigation"
+            data-lenis-prevent
+            onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[110] bg-black/90 backdrop-blur-xl flex flex-col"
+            className="fixed inset-0 z-[110] overflow-y-auto overscroll-contain bg-black/90 px-(--gdg-gutter) pt-20 pb-6 backdrop-blur-xl lg:hidden"
           >
             <motion.div
               initial={{ y: 40, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ delay: 0.1 }}
-              className="flex flex-1 flex-col max-w-xs mx-auto px-8 justify-center gap-7"
+              className="mx-auto flex w-full max-w-xs flex-col gap-2"
             >
               {items.map((item, idx) => (
                 <MotionLink
                   key={item.title}
                   to={item.href}
+                  aria-current={item.active ? "page" : undefined}
                   onClick={() => setOpen(false)}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: idx * 0.08 }}
-                  className="flex items-center gap-4 text-white text-2xl font-semibold tracking-wide w-full justify-start"
+                  className="flex min-h-11 w-full items-center gap-4 rounded-lg px-3 text-lg font-semibold text-white aria-[current=page]:bg-white/10"
                 >
-                  <span className="h-7 w-7">{item.icon}</span>
+                  <span className="size-6 shrink-0" aria-hidden="true">{item.icon}</span>
                   {item.title}
                 </MotionLink>
               ))}
             </motion.div>
-          </motion.div>
+          </motion.nav>
         )}
       </AnimatePresence>
     </>
@@ -135,15 +138,15 @@ const FloatingDockMobile = ({ items, className }) => {
 
 /* ============================================================
    DESKTOP FLOATING DOCK
-   top-24 (was top-14) so the arc above the icon isn't clipped
-   by the top of the viewport.
+   Keep enough room above the dock for the hover label arc.
 ============================================================ */
 
 const FloatingDockDesktop = ({ items, className }) => {
   let mouseX = useMotionValue(Infinity);
 
   return (
-    <motion.div
+    <motion.nav
+      aria-label="Main navigation"
       onMouseMove={(e) => mouseX.set(e.pageX)}
       onMouseLeave={() => mouseX.set(Infinity)}
       className={cn(
@@ -154,7 +157,7 @@ const FloatingDockDesktop = ({ items, className }) => {
       {items.map((item) => (
         <IconContainer mouseX={mouseX} key={item.title} {...item} />
       ))}
-    </motion.div>
+    </motion.nav>
   );
 };
 
@@ -223,7 +226,7 @@ function TextArc({ title, colorClass }) {
    element on its own, no shared imports needed.
 ============================================================ */
 
-function IconContainer({ mouseX, title, icon, href, colorClass }) {
+function IconContainer({ mouseX, title, icon, href, colorClass, active }) {
   let ref = useRef(null);
 
   let distance = useTransform(mouseX, (val) => {
@@ -243,14 +246,19 @@ function IconContainer({ mouseX, title, icon, href, colorClass }) {
   const [hovered, setHovered] = useState(false);
 
   return (
-    <Link to={href} className={cn("relative", hovered && "z-20")}>
+    <Link
+      to={href}
+      aria-label={title}
+      aria-current={active ? "page" : undefined}
+      className={cn("relative rounded-full", hovered && "z-20")}
+    >
       <motion.div
         ref={ref}
         data-cursor-lock
         style={{ width, height }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
-        className="relative flex aspect-square items-center justify-center rounded-full bg-white/10 backdrop-blur-md border border-white/20 transition-colors duration-300 hover:border-white/40 shadow-lg cursor-pointer"
+        className={cn("relative flex aspect-square items-center justify-center rounded-full border bg-white/10 shadow-lg backdrop-blur-md transition-colors hover:border-white/40", active ? "border-indigo-400/75" : "border-white/20")}
       >
         <motion.div
           style={{ width: widthIcon, height: heightIcon }}
@@ -272,6 +280,7 @@ function IconContainer({ mouseX, title, icon, href, colorClass }) {
 ============================================================ */
 
 export default function Navbar({ className }) {
+  const { pathname, hash } = useLocation();
   const items = [
     {
       title: "Home",
@@ -304,6 +313,12 @@ export default function Navbar({ className }) {
       href: "/achievements",
     },
     {
+      title: "Legacy",
+      icon: <IconArchive className="w-full h-full text-blue-400" />,
+      colorClass: "text-blue-400",
+      href: "/legacy",
+    },
+    {
       title: "Contact",
       icon: <IconHelpCircle className="w-full h-full text-yellow-400" />,
       colorClass: "text-yellow-400",
@@ -311,5 +326,6 @@ export default function Navbar({ className }) {
     },
   ];
 
-  return <FloatingDock items={items} className={className} />;
+  const activePath = pathname === "/" && hash === "#about" ? "/#about" : pathname;
+  return <FloatingDock items={items.map((item) => ({ ...item, active: item.href === activePath }))} className={className} />;
 }

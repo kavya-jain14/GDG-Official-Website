@@ -1,12 +1,11 @@
-import React, { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import {
-  motion,
+  motion as Motion,
   useScroll,
   useTransform,
   AnimatePresence,
 } from "framer-motion";
-import Navbar from "./ui/Navbar";
-import logo from "/logo.webp";
+import PageHero from "./PageHero";
 
 /* ============================================================
    HELPERS
@@ -289,7 +288,7 @@ const TeamMemberModal = ({ member, onClose }) => {
   const linkedinUrl = member.linkedin;
 
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -297,7 +296,7 @@ const TeamMemberModal = ({ member, onClose }) => {
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-black/90 sm:bg-black/85 backdrop-blur-none sm:backdrop-blur-xl"
     >
-      <motion.div
+      <Motion.div
         initial={{ opacity: 0, scale: 0.92, y: 30 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.94, y: 20 }}
@@ -458,8 +457,8 @@ const TeamMemberModal = ({ member, onClose }) => {
             </div>
           </div>
         </div>
-      </motion.div>
-    </motion.div>
+      </Motion.div>
+    </Motion.div>
   );
 };
 
@@ -488,7 +487,7 @@ const TeamMemberCard = ({ member, onSelect }) => {
   const linkedinUrl = member.linkedin;
 
   return (
-    <motion.div
+    <Motion.div
       ref={cardRef}
       style={{ scale, opacity, transformOrigin: "bottom center" }}
       className="tm-card"
@@ -590,7 +589,7 @@ const TeamMemberCard = ({ member, onSelect }) => {
           </div>
         </div>
       </div>
-      <style jsx>{`
+      <style>{`
         .tm-card {
           width: 100%;
           max-width: 540px;
@@ -878,7 +877,7 @@ const TeamMemberCard = ({ member, onSelect }) => {
           }
         }
       `}</style>
-    </motion.div>
+    </Motion.div>
   );
 };
 
@@ -895,51 +894,35 @@ const SectionHeading = ({ title }) => {
   const opacity = useTransform(scrollYProgress, [0, 0.5, 1], [0, 1, 1]);
 
   return (
-    <motion.div
+    <Motion.div
       ref={headingRef}
       style={{ x, opacity }}
-      className="tm-section-heading"
+      className="gdg-container tm-section-heading"
     >
-      <h2 className="tm-section-title">{title}</h2>
-      <style jsx>{`
+      <h2 className="gdg-section-title tm-section-title">{title}</h2>
+      <style>{`
         .tm-section-heading {
-          width: 100%;
-          margin-bottom: 60px;
-          padding: 0 60px;
+          margin-bottom: var(--gdg-heading-gap);
         }
         .tm-section-title {
-          font-size: clamp(3.5rem, 8vw, 7rem);
           font-weight: 900;
           color: #fff;
           text-transform: uppercase;
-          letter-spacing: 0.05em;
-          margin: 0;
           text-align: right;
         }
         @media (max-width: 768px) {
           .tm-section-heading {
-            padding: 0 16px;
-            margin-bottom: 35px;
             transform: none !important;
             opacity: 1 !important;
           }
           .tm-section-title {
-            font-size: clamp(1.5rem, 6.5vw, 2.8rem);
             text-align: center;
             white-space: normal;
             word-break: normal;
-            line-height: 1.15;
-            letter-spacing: 0.04em;
-          }
-        }
-        @media (max-width: 480px) {
-          .tm-section-title {
-            font-size: clamp(1.35rem, 6vw, 2.1rem);
-            letter-spacing: 0.03em;
           }
         }
       `}</style>
-    </motion.div>
+    </Motion.div>
   );
 };
 
@@ -950,164 +933,27 @@ const Team = () => {
   // Modal selection state
   const [selectedMember, setSelectedMember] = useState(null);
 
-  // 1. Branding Visibility State (Visible ONLY when scroll < windowHeight)
-  const [showBrandText, setShowBrandText] = useState(true);
-
-  // 2. Navbar Visibility State (Hide on Down, Show on Up)
-  const [isNavbarVisible, setIsNavbarVisible] = useState(true);
-
-  useEffect(() => {
-    let lastScrollY = window.scrollY;
-    let ticking = false;
-
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          const currentScrollY = window.scrollY;
-          const windowHeight = window.innerHeight;
-
-          setShowBrandText((prev) => {
-            const next = currentScrollY < windowHeight;
-            return prev === next ? prev : next;
-          });
-
-          if (currentScrollY < lastScrollY || currentScrollY < 10) {
-            setIsNavbarVisible((prev) => (prev ? prev : true));
-          } else if (currentScrollY > lastScrollY && currentScrollY > 10) {
-            setIsNavbarVisible((prev) => (!prev ? prev : false));
-          }
-
-          lastScrollY = currentScrollY;
-          ticking = false;
-        });
-        ticking = true;
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  // Shared class for Navbar Animation
-  const navAnimationClass = `transition-transform duration-300 ease-in-out ${
-    isNavbarVisible ? "translate-y-0" : "-translate-y-[250%]"
-  }`;
-
   return (
     <>
-      <style jsx>{`
-        @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap");
-
-        * {
-          font-family: "Inter", sans-serif;
-        }
-
+      <style>{`
         .tm-wrapper {
           width: 100%;
           min-height: 100vh;
           background: #000;
           position: relative;
         }
-        .tm-hero {
-          width: 100%;
-          height: 100vh;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          align-items: center;
-          background: #0a0a0a;
-          position: relative;
-          padding: 40px;
-          overflow: hidden;
-        }
-        .tm-hero-grid {
-          position: absolute;
-          inset: 0;
-          opacity: 0.1;
-          z-index: 1;
-        }
-        .tm-hero-grid .grid-line-h {
-          position: absolute;
-          left: 0;
-          width: 100%;
-          height: 1px;
-          background: #fff;
-        }
-        .tm-hero-grid .grid-line-v {
-          position: absolute;
-          top: 0;
-          height: 100%;
-          width: 1px;
-          background: #fff;
-        }
-        .tm-hero-content {
-          text-align: center;
-          z-index: 10;
-          max-width: 6xl;
-          margin: 0 auto;
-        }
-        .tm-hero-badge {
-          display: inline-block;
-          padding: 0.5rem 1rem;
-          background: #fff;
-          color: #000;
-          font-size: 0.875rem;
-          font-weight: 600;
-          letter-spacing: 0.1em;
-          margin-bottom: 2rem;
-        }
-        .tm-hero-subtitle {
-          font-size: clamp(1rem, 2vw, 1.25rem);
-          color: #666;
-          max-width: 48rem;
-          margin: 0 auto 3rem;
-          line-height: 1.75;
-          font-weight: 300;
-          letter-spacing: 0.15em;
-          text-transform: uppercase;
-        }
-        .tm-hero-scroll {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 0.5rem;
-          color: #666;
-          font-size: 0.75rem;
-          z-index: 10;
-          letter-spacing: 0.2em;
-          text-transform: uppercase;
-          font-weight: 500;
-        }
         .tm-section {
           width: 100%;
-          min-height: 100vh;
           background: #0a0a0a;
-          padding: 100px 0;
           position: relative;
-        }
-        .tm-organiser-section {
-          margin-bottom: 120px;
-        }
-        .tm-generals-section {
-          margin-top: 100px;
-          margin-bottom: 120px;
-        }
-        .tm-coordinator-section {
-          margin-top: 100px;
-          margin-bottom: 120px;
-        }
-        .tm-leads-section {
-          margin-top: 100px;
-          margin-bottom: 60px;
-        }
-        .tm-department-group {
-          margin-bottom: 80px;
+          display: grid;
+          gap: var(--gdg-section-space);
         }
         .tm-dept-badge-wrapper {
           display: flex;
           justify-content: center;
-          margin-bottom: 45px;
-          padding: 0 20px;
+          margin-bottom: var(--gdg-heading-gap);
+          padding-inline: var(--gdg-gutter);
         }
         .tm-dept-pill {
           display: inline-flex;
@@ -1132,73 +978,30 @@ const Team = () => {
           display: inline-block;
         }
         .tm-grid {
-          max-width: 1300px;
-          margin: 0 auto;
-          padding: 0 40px;
           display: grid;
           grid-template-columns: repeat(2, 1fr);
-          gap: 60px 48px;
+          gap: var(--gdg-content-gap);
           justify-items: center;
         }
         .tm-grid-single {
-          max-width: 1300px;
-          margin: 50px auto 0;
-          padding: 0 40px;
           display: flex;
           justify-content: center;
         }
+        .tm-grid + .tm-grid-single { margin-top: var(--gdg-content-gap); }
         .tm-grid-single .tm-card {
           max-width: 540px;
-        }
-        @media (max-width: 1400px) {
-          .tm-grid {
-            max-width: 1150px;
-            gap: 50px 36px;
-          }
         }
         @media (max-width: 1100px) {
           .tm-grid {
             grid-template-columns: 1fr;
-            gap: 50px;
             justify-items: center;
-          }
-          .tm-grid-single {
-            padding: 0 40px;
           }
         }
         @media (max-width: 768px) {
-          .tm-hero {
-            padding: 20px;
-          }
-          .tm-section {
-            padding: 80px 0;
-          }
-          .tm-organiser-section,
-          .tm-generals-section,
-          .tm-coordinator-section,
-          .tm-leads-section {
-            margin-bottom: 80px;
-          }
-          .tm-department-group {
-            margin-bottom: 60px;
-          }
           .tm-dept-pill {
             padding: 8px 20px;
             font-size: 0.8rem;
             letter-spacing: 0.15em;
-          }
-          .tm-grid {
-            padding: 0 16px;
-            gap: 36px;
-            row-gap: 36px;
-            width: 100%;
-            justify-items: center;
-          }
-          .tm-grid-single {
-            padding: 0 16px;
-            margin-top: 32px;
-            margin-bottom: 32px;
-            width: 100%;
           }
         }
       `}</style>
@@ -1214,175 +1017,54 @@ const Team = () => {
       </AnimatePresence>
 
       <div className="tm-wrapper">
-        {/* ================= BRANDING ================= */}
-        <div className="fixed top-4 left-4 md:top-8 md:left-8 z-20 flex flex-col gap-2 pointer-events-none">
-          <div className="flex items-center gap-2 pointer-events-auto">
-            <img
-              src={logo}
-              className="h-8 w-10 sm:h-12 sm:w-14 md:h-14 md:w-20"
-              alt="gdgLogo"
-            />
-
-            {/* Google Text Animation */}
-            <AnimatePresence>
-              {showBrandText && (
-                <motion.div
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.4, ease: "easeInOut" }}
-                  className="flex items-center gap-0.5 font-bold text-xl sm:text-2xl md:text-3xl"
-                >
-                  <span className="text-blue-500">G</span>
-                  <span className="text-red-500">o</span>
-                  <span className="text-yellow-300">o</span>
-                  <span className="text-green-500">g</span>
-                  <span className="text-blue-500">l</span>
-                  <span className="text-red-500">e</span>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* Developers Group Animation */}
-          <AnimatePresence>
-            {showBrandText && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.3, ease: "easeInOut" }}
-                className="text-white text-sm sm:text-base md:text-lg tracking-wide ml-0.5"
-              >
-                Developer Groups
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* ================= NAVBAR (Smart Scroll) ================= */}
-        <Navbar className={navAnimationClass} />
-
-        {/* ================= HERO SECTION ================= */}
-        <section className="tm-hero">
-          {/* Grid Background */}
-          <div className="tm-hero-grid">
-            <div className="grid-line-h" style={{ top: "25%" }}></div>
-            <div className="grid-line-h" style={{ top: "50%" }}></div>
-            <div className="grid-line-h" style={{ top: "75%" }}></div>
-            <div className="grid-line-v" style={{ left: "25%" }}></div>
-            <div className="grid-line-v" style={{ left: "50%" }}></div>
-            <div className="grid-line-v" style={{ left: "75%" }}></div>
-          </div>
-
-          <div className="tm-hero-content">
-            <motion.div
-              initial={{ y: 30, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-            >
-              <span className="tm-hero-badge">THE BRILLIANT MINDS</span>
-            </motion.div>
-
-            <motion.h1
-              initial={{ y: -50, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="
-              relative 
-              inline-block 
-              px-4
-              text-6xl md:text-8xl lg:text-9xl 
-              font-black 
-              mb-8 
-              tracking-tighter
-            "
-              style={{
-                background: "linear-gradient(135deg, #fff 0%, #888 100%)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                backgroundClip: "text",
-              }}
-            >
-              <motion.span
-                initial={{ backgroundSize: "0% 4px" }}
-                animate={{ backgroundSize: "100% 4px" }}
-                transition={{ duration: 0.5, delay: 0.8, ease: "easeOut" }}
-                className="
-              inline
-              leading-tight
-              bg-[linear-gradient(#ffffff,#ffffff)]
-              bg-no-repeat
-              bg-[position:50%_100%]
-              pb-1
-              [box-decoration-break:clone]
-              [-webkit-box-decoration-break:clone]
-              "
-              >
-                MEET OUR TEAM
-              </motion.span>
-            </motion.h1>
-
-            <motion.p
-              initial={{ y: 30, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.6 }}
-              className="tm-hero-subtitle"
-            >
-              The brilliant minds behind our success
-            </motion.p>
-
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.8 }}
-              className="tm-hero-scroll"
-            >
-              <span>Scroll down to explore • Click any card for spotlight</span>
-            </motion.div>
-          </div>
-        </section>
+        <PageHero
+          eyebrow="GDG ABESEC leadership"
+          title="Meet our team"
+          summary="Meet the organisers, coordinators, and department leads behind GDG ABESEC."
+        >
+          <span>Select a member to view their profile.</span>
+        </PageHero>
 
         {/* ================= TEAM SECTIONS (PRESERVING SCROLL ANIMATION) ================= */}
-        <div className="tm-section">
+        <div className="gdg-section tm-section">
           {/* 1. ORGANISERS (3) */}
-          <div className="tm-organiser-section">
+          <div>
             <SectionHeading title="ORGANISERS" />
-            <div className="tm-grid">
+            <div className="gdg-container tm-grid">
               <TeamMemberCard member={teamMembers.organisers[0]} onSelect={setSelectedMember} />
               <TeamMemberCard member={teamMembers.organisers[1]} onSelect={setSelectedMember} />
             </div>
-            <div className="tm-grid-single">
+            <div className="gdg-container tm-grid-single">
               <TeamMemberCard member={teamMembers.organisers[2]} onSelect={setSelectedMember} />
             </div>
           </div>
 
           {/* 2. ACTING GENERALS (3) */}
-          <div className="tm-generals-section">
+          <div>
             <SectionHeading title="ACTING GENERALS" />
-            <div className="tm-grid">
+            <div className="gdg-container tm-grid">
               <TeamMemberCard member={teamMembers.actingGenerals[0]} onSelect={setSelectedMember} />
               <TeamMemberCard member={teamMembers.actingGenerals[1]} onSelect={setSelectedMember} />
             </div>
-            <div className="tm-grid-single">
+            <div className="gdg-container tm-grid-single">
               <TeamMemberCard member={teamMembers.actingGenerals[2]} onSelect={setSelectedMember} />
             </div>
           </div>
 
           {/* 3. OVERALL COORDINATOR (1) */}
-          <div className="tm-coordinator-section">
+          <div>
             <SectionHeading title="OVERALL COORDINATOR" />
-            <div className="tm-grid-single">
+            <div className="gdg-container tm-grid-single">
               <TeamMemberCard member={teamMembers.overallCoordinator} onSelect={setSelectedMember} />
             </div>
           </div>
 
           {/* 4. DEPARTMENT LEADS (2 in each department, Outreach last) */}
-          <div className="tm-leads-section">
+          <div>
             <SectionHeading title="DEPARTMENT LEADS" />
-            <div className="tm-departments-container">
+            <div className="grid gap-(--gdg-section-space)">
               {teamMembers.departments.map((dept, index) => (
-                <div key={dept.name} className="tm-department-group">
+                <div key={dept.name}>
                   <div className="tm-dept-badge-wrapper">
                     <span className="tm-dept-pill">
                       <span
@@ -1410,7 +1092,7 @@ const Team = () => {
                       {dept.name}
                     </span>
                   </div>
-                  <div className="tm-grid">
+                  <div className="gdg-container tm-grid">
                     {dept.leads.map((member, i) => (
                       <TeamMemberCard key={i} member={member} onSelect={setSelectedMember} />
                     ))}

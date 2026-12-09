@@ -1,7 +1,6 @@
-import React, { useEffect, useState, lazy, Suspense } from "react";
+import { useEffect, useState, lazy, Suspense } from "react";
 import EventHero from "../components/Eventhero";
 import CursorTrail from "../components/ui/CursorTrail";
-import ScrollProgressBar from "../components/ScrollProgressBar";
 
 const Timeline = lazy(() => import("../components/Timeline"));
 const DomeGallery = lazy(() => import("../components/ui/DomeGalery"));
@@ -15,8 +14,6 @@ const Loader = () => (
 );
 
 export default function HomePage() {
-  const [showPast, setShowPast] = useState(true);
-
   function useIsDesktop() {
     const [isDesktop, setIsDesktop] = useState(
       () => window.matchMedia("(min-width: 768px)").matches
@@ -38,28 +35,19 @@ export default function HomePage() {
   return (
     <div className="w-full overflow-x-hidden">
       <CursorTrail />
-      <ScrollProgressBar />
-      <EventHero showPast={showPast} setShowPast={setShowPast} />
+      <EventHero />
 
-      {showPast && (
-        <Suspense fallback={<Loader />}>
-          <Timeline />
-        </Suspense>
-      )}
+      <Suspense fallback={<Loader />}>
+        <Timeline />
+      </Suspense>
 
       <Suspense fallback={<Loader />}>
         {isDesktop ? (
-          <div style={{ height: "100vh" }}>
+          <div className="h-[clamp(27rem,84svh,50rem)]">
             <DomeGallery key="desktop" />
           </div>
         ) : (
-          <div
-            style={{
-              height: "600px",
-              position: "relative",
-              backgroundColor: "black",
-            }}
-          >
+          <div className="relative h-[clamp(20rem,65svh,34rem)] bg-black">
             <CircularGallery key="mobile" bend={0} />
           </div>
         )}
