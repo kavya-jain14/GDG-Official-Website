@@ -1,8 +1,11 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { people } from "../data/legacy";
 import { LegacyAvatar } from "./LegacyCard";
+import LegacyLetters from "./LegacyLetters";
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const MAX_ANGLE = (25 * Math.PI) / 180;
+const AMBIENT_ANGLE = (0.5 * Math.PI) / 180;
 const batches = [
   ...new Set(people.map((person) => person.batch).filter(Boolean)),
 ];
@@ -11,7 +14,6 @@ export default function LegacyCrew({ onOpen, spotlight }) {
   const [batch, setBatch] = useState("All");
   const grid = useRef(null);
   const controls = useRef(null);
-  const cursor = useRef(null);
   const filtered = people.filter(
     (person) => batch === "All" || person.batch === batch,
   );
@@ -32,22 +34,28 @@ export default function LegacyCrew({ onOpen, spotlight }) {
       width: 0,
       row: 0,
       cooldown: 0,
+      hoverTime: -Infinity,
+      phase: index * 1.7,
+      length: 200,
     }));
     let frame;
     let lastTime;
     let visible = true;
     let drag = null;
     let suppressClick = false;
+    let pointer = { x: 0, time: 0, vx: 0 };
     const measure = () =>
       states.forEach((state) => {
         const rect = state.node.parentElement.getBoundingClientRect();
         state.x = rect.left + rect.width / 2;
         state.y = rect.top + 12;
-        state.width = rect.width;
+        state.width = state.node.offsetWidth;
+        state.length = state.node.offsetHeight / 2;
         state.row = Math.round(rect.top);
       });
     const wake = () => {
-      if (visible && frame === undefined) frame = requestAnimationFrame(tick);
+      if (visible && !document.hidden && frame === undefined)
+        frame = requestAnimationFrame(tick);
     };
     function tick(now) {
       frame = undefined;
@@ -64,7 +72,16 @@ export default function LegacyCrew({ onOpen, spotlight }) {
           state.velocity =
             (state.velocity - 0.008 * Math.sin(state.angle) * dt) *
             Math.pow(0.96, dt);
-          state.angle = clamp(state.angle + state.velocity * dt, -1.1, 1.1);
+          state.angle = clamp(
+            state.angle + state.velocity * dt,
+            -MAX_ANGLE,
+            MAX_ANGLE,
+          );
+          if (
+            Math.abs(state.angle) === MAX_ANGLE &&
+            state.angle * state.velocity > 0
+          )
+            state.velocity *= -0.2;
         }
         state.drop *= Math.pow(0.84, dt);
         if (media.matches) {
@@ -76,7 +93,12 @@ export default function LegacyCrew({ onOpen, spotlight }) {
           state.angle = 0;
           state.velocity = 0;
         }
-        state.node.style.transform = `translateY(${state.drop.toFixed(2)}px) rotate(${state.angle.toFixed(4)}rad)`;
+        const ambient =
+          media.matches || drag?.state === state
+            ? 0
+            : AMBIENT_ANGLE * Math.sin(now / 1400 + state.phase);
+        const angle = clamp(state.angle + ambient, -MAX_ANGLE, MAX_ANGLE);
+        state.node.style.transform = `translateY(${state.drop.toFixed(2)}px) rotate(${angle.toFixed(4)}rad)`;
         state.node.style.opacity = String(clamp(1 + state.drop / 90, 0, 1));
         moving ||= Math.abs(state.angle) + Math.abs(state.drop) > 0.001;
       }
@@ -87,10 +109,10 @@ export default function LegacyCrew({ onOpen, spotlight }) {
           const separation =
             next.x -
             state.x -
-            Math.sin(next.angle) * 200 +
-            Math.sin(state.angle) * 200;
+            Math.sin(next.angle) * next.length +
+            Math.sin(state.angle) * state.length;
           if (
-            separation < state.width * 0.78 &&
+            separation < (state.width + next.width) / 2 &&
             state.velocity < next.velocity
           ) {
             const impulse = (state.velocity - next.velocity) * 0.28;
@@ -99,12 +121,36 @@ export default function LegacyCrew({ onOpen, spotlight }) {
             state.cooldown = next.cooldown = now + 180;
           }
         });
-      if (moving || drag) wake();
+      if (moving || drag || !media.matches) wake();
     }
     const find = (event) =>
       states.find(
         (state) => state.node === event.target.closest(".archive-badge-swing"),
       );
+    const trackPointer = (event) => {
+      if (event.pointerType === "touch") return;
+      const now = performance.now();
+      const elapsed = now - pointer.time;
+      pointer = {
+        x: event.clientX,
+        time: now,
+        vx:
+          elapsed < 150
+            ? (event.clientX - pointer.x) / Math.max(8, elapsed)
+            : 0,
+      };
+    };
+    const hoverImpulse = (event) => {
+      if (drag || media.matches || event.pointerType === "touch") return;
+      const state = find(event);
+      const now = performance.now();
+      if (!state || now - state.hoverTime < 250) return;
+      const impulse = clamp(pointer.vx * 0.025, -0.04, 0.04);
+      if (Math.abs(impulse) < 0.0001) return;
+      state.velocity += impulse;
+      state.hoverTime = now;
+      wake();
+    };
     const down = (event) => {
       const state = find(event);
       if (!state || !event.isPrimary || event.button !== 0) return;
@@ -123,10 +169,7 @@ export default function LegacyCrew({ onOpen, spotlight }) {
       wake();
     };
     const move = (event) => {
-      if (cursor.current && event.pointerType !== "touch") {
-        cursor.current.style.transform = `translate3d(${event.clientX + 12}px, ${event.clientY + 12}px, 0)`;
-        cursor.current.style.opacity = find(event) ? "1" : "0";
-      }
+      hoverImpulse(event);
       if (!drag || drag.pointer !== event.pointerId) return;
       drag.moved ||=
         Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= 6;
@@ -137,8 +180,8 @@ export default function LegacyCrew({ onOpen, spotlight }) {
           event.clientX - drag.state.x,
           Math.max(35, event.clientY - drag.state.y),
         ),
-        -1.05,
-        1.05,
+        -MAX_ANGLE,
+        MAX_ANGLE,
       );
       drag.state.velocity = clamp(
         (angle - drag.state.angle) / Math.max(1, (now - drag.last) / 16.67),
@@ -153,6 +196,14 @@ export default function LegacyCrew({ onOpen, spotlight }) {
       if (!drag || drag.pointer !== event.pointerId) return;
       suppressClick = drag.moved || event.type === "pointercancel";
       if (performance.now() - drag.last > 100) drag.state.velocity = 0;
+      if (
+        !drag.moved &&
+        event.type === "pointerup" &&
+        event.pointerType === "touch" &&
+        !media.matches
+      ) {
+        drag.state.velocity += 0.025;
+      }
       drag = null;
       wake();
     };
@@ -182,11 +233,18 @@ export default function LegacyCrew({ onOpen, spotlight }) {
     visibility.observe(grid.current);
     const el = grid.current;
     el.addEventListener("pointerdown", down);
+    el.addEventListener("pointerover", hoverImpulse);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
+    el.addEventListener("lostpointercapture", up);
     el.addEventListener("click", click);
     window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("pointermove", trackPointer, {
+      capture: true,
+      passive: true,
+    });
+    document.addEventListener("visibilitychange", wake);
     media.addEventListener("change", wake);
     measure();
     wake();
@@ -195,11 +253,17 @@ export default function LegacyCrew({ onOpen, spotlight }) {
       resize.disconnect();
       visibility.disconnect();
       el.removeEventListener("pointerdown", down);
+      el.removeEventListener("pointerover", hoverImpulse);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", up);
+      el.removeEventListener("lostpointercapture", up);
       el.removeEventListener("click", click);
       window.removeEventListener("scroll", measure);
+      window.removeEventListener("pointermove", trackPointer, {
+        capture: true,
+      });
+      document.removeEventListener("visibilitychange", wake);
       media.removeEventListener("change", wake);
       controls.current = null;
     };
@@ -224,7 +288,9 @@ export default function LegacyCrew({ onOpen, spotlight }) {
       <div className="archive-crew-heading">
         <div>
           <span className="archive-label">(03) The people behind it</span>
-          <h2 id="crew-heading">Meet the crew.</h2>
+          <h2 id="crew-heading" aria-label="Meet the crew.">
+            <LegacyLetters text="Meet the crew." />
+          </h2>
         </div>
         <p className="archive-note">
           grab a badge &amp;
@@ -244,13 +310,7 @@ export default function LegacyCrew({ onOpen, spotlight }) {
           </button>
         ))}
       </div>
-      <div
-        className="archive-badge-grid"
-        ref={grid}
-        onPointerLeave={() => {
-          if (cursor.current) cursor.current.style.opacity = "0";
-        }}
-      >
+      <div className="archive-badge-grid" ref={grid}>
         {filtered.map((person) => {
           const index = people.indexOf(person);
           return (
@@ -259,6 +319,7 @@ export default function LegacyCrew({ onOpen, spotlight }) {
               <button
                 className={`archive-badge-swing archive-color-${index % 4}`}
                 data-person={person.id}
+                data-cursor-label="SWING"
                 type="button"
                 aria-label={`Open ${person.name}'s profile`}
               >
@@ -297,9 +358,6 @@ export default function LegacyCrew({ onOpen, spotlight }) {
             </div>
           );
         })}
-      </div>
-      <div ref={cursor} className="archive-swing-cursor" aria-hidden="true">
-        Swing
       </div>
     </section>
   );

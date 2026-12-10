@@ -31,7 +31,7 @@ function App() {
           <SiteHeader key={pathname} />
 
           <div className="App">
-            <Suspense fallback={<div className="min-h-screen bg-[#0a0a0a]" />}>
+            <Suspense fallback={<div className="min-h-screen bg-(--gdg-background)" />}>
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/events" element={<EventsPage />} />

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { people } from "../data/legacy";
 
 export function LegacyAvatar({ person, className = "" }) {
@@ -31,6 +31,25 @@ export default function LegacyCard({
   achievement = false,
   onPerson,
 }) {
+  const swing = useRef(null);
+  useEffect(() => () => swing.current?.cancel(), []);
+  const onEnter = (event) => {
+    if (
+      event.pointerType === "touch" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const card = event.currentTarget;
+    const rect = card.getBoundingClientRect();
+    const direction = event.clientX < rect.left + rect.width / 2 ? 1 : -1;
+    swing.current?.cancel();
+    swing.current = card.animate(
+      [0, 4, -1.7, 0.6, -0.15, 0].map((angle) => ({
+        transform: `rotate(${angle * direction}deg)`,
+      })),
+      { duration: 600, easing: "ease-out" },
+    );
+  };
   const contributors = item.contributorIds
     .map((id) => people.find((person) => person.id === id))
     .filter(Boolean);
@@ -38,6 +57,8 @@ export default function LegacyCard({
   return (
     <article
       className={`archive-card archive-color-${index % 4} ${achievement ? "archive-award" : ""}`}
+      data-cursor-label="VIEW"
+      onPointerEnter={onEnter}
     >
       <div className="archive-card-top">
         <span>{String(index + 1).padStart(2, "0")}</span>

@@ -4,6 +4,7 @@
 @plugin "tailwindcss/plugin";
 
 :root {
+  --gdg-background: #0a0a0a;
   --gdg-gutter: clamp(1rem, 3.2vw, 2.5rem);
   --gdg-section-space: clamp(2.75rem, 6vw, 5rem);
   --gdg-content-gap: clamp(1.25rem, 3.5vw, 2.75rem);
@@ -19,7 +20,7 @@ html, body {
   scrollbar-width: none;
   font-family: Inter, system-ui, sans-serif;
   scroll-behavior: smooth;
-  background: #0a0a0a;
+  background: var(--gdg-background);
 }
 
 @media (min-width: 64rem) {

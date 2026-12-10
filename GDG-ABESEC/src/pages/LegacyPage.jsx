@@ -3,6 +3,8 @@ import Footer from "../components/Footer";
 import LegacyChapter from "../components/LegacyChapter";
 import LegacyCrew from "../components/LegacyCrew";
 import LegacyDrawer from "../components/LegacyDrawer";
+import LegacyLetters from "../components/LegacyLetters";
+import CursorTrail from "../components/ui/CursorTrail";
 import { projects, achievements } from "../data/legacy";
 import "../styles/Legacy.css";
 
@@ -26,13 +28,17 @@ export default function LegacyPage() {
 
   return (
     <div className="legacy-page">
+      <CursorTrail />
       <main>
         <section className="archive-hero" aria-labelledby="legacy-heading">
           <div className="archive-hero-top">
             <span className="archive-label">GDG ABESEC / The archive</span>
           </div>
-          <h1 id="legacy-heading">
-            Legacy<span aria-hidden="true">✦</span>
+          <h1 id="legacy-heading" aria-label="Legacy">
+            <LegacyLetters text="Legacy" />
+            <span className="archive-hero-mark" aria-hidden="true">
+              ✦
+            </span>
           </h1>
           <div className="archive-hero-bottom">
             <p>Projects and achievements from previous GDG ABESEC teams.</p>

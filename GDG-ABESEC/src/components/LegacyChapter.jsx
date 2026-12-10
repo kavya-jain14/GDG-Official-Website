@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import LegacyCard from "./LegacyCard";
+import LegacyLetters from "./LegacyLetters";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -78,10 +79,18 @@ export default function LegacyChapter({
           ({achievement ? "02" : "01"}){" "}
           {achievement ? "Achievements" : "Projects"}
         </span>
-        <h2 id={achievement ? "wins-heading" : "projects-heading"}>
-          Things <br />
-          they <br />
-          <em>{achievement ? "won." : "shipped."}</em>
+        <h2
+          id={achievement ? "wins-heading" : "projects-heading"}
+          aria-label={achievement ? "Things they won." : "Things they shipped."}
+        >
+          <LegacyLetters text="Things" /> <br />
+          <LegacyLetters text="they" startIndex={6} /> <br />
+          <em>
+            <LegacyLetters
+              text={achievement ? "won." : "shipped."}
+              startIndex={10}
+            />
+          </em>
         </h2>
         <p className="archive-note">
           {achievement
