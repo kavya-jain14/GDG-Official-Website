@@ -3,8 +3,6 @@ import { gsap } from "gsap";
 const radians = Math.PI / 180;
 const orbitAt = 0.5;
 const collapseAt = orbitAt + 2.1;
-const collapseDuration = 1.25;
-const collapseStagger = 0.05;
 const lerp = gsap.utils.interpolate;
 
 export function runLegacyIntro(stage, curtain, onComplete) {
@@ -18,12 +16,11 @@ export function runLegacyIntro(stage, curtain, onComplete) {
     targetScale: Number.parseFloat(element.style.getPropertyValue("--wall-scale")),
     targetOpacity: Number.parseFloat(element.style.getPropertyValue("--wall-opacity")),
     fade: 0,
-    scale: 0.01,
-    collapse: 0,
+    scale: 0.4,
   }));
   const mark = stage.querySelector(".legacy-opening-mark");
   const counter = stage.querySelector(".legacy-opening-counter");
-  const burstAt = collapseAt + collapseDuration + 12 * collapseStagger + 0.2;
+  const burstAt = collapseAt;
   const dockAt = burstAt + 1.42;
   const burst = { t: 0 };
   const dock = { t: 0 };
@@ -46,10 +43,10 @@ export function runLegacyIntro(stage, curtain, onComplete) {
     for (const [index, card] of cards.entries()) {
       const visibleInCircle = index < 10;
       const heading = card.angle + angle;
-      const radius = visibleInCircle ? 0.34 * (1 - card.collapse) : 0;
+      const radius = visibleInCircle ? 0.34 : 0;
       const x = Math.cos(heading) * radius * (1 - burst.t) * overshoot;
       const y = Math.sin(heading) * radius * (1 - burst.t) * overshoot;
-      const scale = lerp(lerp(card.scale, 0.43, card.collapse), card.targetScale, burst.t);
+      const scale = lerp(card.scale, card.targetScale, burst.t);
       card.element.style.setProperty("--intro-x", x);
       card.element.style.setProperty("--intro-y", y);
       card.element.style.setProperty("--intro-scale", scale);
@@ -75,8 +72,7 @@ export function runLegacyIntro(stage, curtain, onComplete) {
     if (index >= 10) return;
     sequence
       .to(card, { fade: 1, duration: 1, ease: "power3.out" }, orbitAt + index * 0.1)
-      .to(card, { scale: 0.52, duration: 1, ease: "back.out(1.7)" }, orbitAt + index * 0.1)
-      .to(card, { collapse: 1, duration: collapseDuration, ease: "power2.inOut" }, collapseAt + index * collapseStagger);
+      .to(card, { scale: 0.52, duration: 1, ease: "back.out(1.7)" }, orbitAt + index * 0.1);
   });
 
   sequence.play();

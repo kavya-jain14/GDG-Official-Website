@@ -10,14 +10,20 @@ export default function LegacyIntro({ stageRef, opening, onStart, onFinish }) {
     const start = () => { if (!disposed) onStart(); };
     const skip = () => { if (preference.matches) onFinish(); };
     const onKey = (event) => { if (event.key === "Escape") onFinish(); };
-    Promise.allSettled([...stageRef.current.querySelectorAll(".legacy-tile img")].slice(0, 10).map((img) => img.decode())).then(start);
-    const timeout = window.setTimeout(start, 650);
+    const images = [...stageRef.current.querySelectorAll(".legacy-tile img")];
+    Promise.all(images.map(async (img) => {
+      try {
+        await img.decode();
+      } catch {
+        img.src = "/logo.webp";
+        await img.decode();
+      }
+    })).then(start);
     preference.addEventListener("change", skip);
     window.addEventListener("keydown", onKey);
     skip();
     return () => {
       disposed = true;
-      clearTimeout(timeout);
       preference.removeEventListener("change", skip);
       window.removeEventListener("keydown", onKey);
     };

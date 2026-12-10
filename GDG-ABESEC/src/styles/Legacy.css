@@ -140,17 +140,20 @@ body:has(.legacy-page) .gdg-site-header::before {
   width: var(--legacy-card-width, 104px);
   height: calc(var(--legacy-card-width, 104px) * 1.25);
   padding: 0;
-  border: 1px solid #ffffff2b;
-  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: calc(var(--legacy-card-width, 104px) * 0.1);
   background: #161616;
   color: #fff;
   overflow: hidden;
   backface-visibility: hidden;
   transform-origin: center;
+  transform: translateZ(0);
   transform-style: preserve-3d;
   will-change: transform, opacity;
   cursor: pointer;
 }
+.legacy-scene.is-morphing .legacy-tile,
+.legacy-scene[data-opening] .legacy-tile { will-change: auto; }
 .legacy-tile img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .legacy-tile-caption {
   position: absolute;
@@ -178,6 +181,15 @@ body:has(.legacy-page) .gdg-site-header::before {
   letter-spacing: .15em;
   text-transform: uppercase;
   color: #fff;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .2s, visibility 0s .2s;
+}
+.legacy-scene.show-controls .legacy-back,
+.legacy-scene.show-controls .legacy-explore-hint {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .2s, visibility 0s;
 }
 .legacy-back { left: var(--gdg-gutter); top: 30px; padding: 12px; background: #151515d9; }
 .legacy-explore-hint { bottom: 26px; left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none; }
@@ -188,8 +200,7 @@ body:has(.legacy-page) .gdg-site-header::before {
   width: var(--intro-width, var(--intro-plane-size, 180px));
   height: var(--intro-height, auto);
   aspect-ratio: 16 / 9;
-  border: 0;
-  border-radius: 0;
+  border-radius: calc(var(--intro-width, var(--intro-plane-size, 180px)) * 0.1);
   pointer-events: none !important;
 }
 .legacy-scene-stage[data-intro] .legacy-tile-caption { display: none; }
@@ -200,12 +211,12 @@ body:has(.legacy-page) .gdg-site-header::before {
     calc(var(--opening-field, min(75vmin, 660px)) * var(--intro-y, 0) + var(--wall-y, 0px) * var(--intro-burst, 0));
   transform: translate(-50%, -50%) translateZ(var(--intro-radius, 0px))
     rotateY(var(--intro-longitude, 0rad)) rotateX(var(--intro-latitude, 0rad))
-    scale(var(--intro-scale, 0)) !important;
+    scale(var(--intro-scale, 0.4)) translateZ(0) !important;
   opacity: var(--intro-opacity, 0) !important;
 }
 .legacy-opening-mark {
-  --intro-mark-y: 9px;
-  --intro-mark-opacity: 0;
+  --intro-mark-y: 0px;
+  --intro-mark-opacity: 1;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -234,7 +245,7 @@ body:has(.legacy-page) .gdg-site-header::before {
   position: relative; width: min(840px, 100%); display: grid; grid-template-columns: 1fr 1fr;
   background: #121212; border: 1px solid #555; box-shadow: 0 24px 100px #000;
 }
-.legacy-overview > img { width: 100%; height: 100%; min-height: 280px; aspect-ratio: 4 / 5; object-fit: cover; }
+.legacy-overview > img { width: 100%; height: 100%; min-height: 280px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 16px; }
 .legacy-overview-copy { padding: clamp(24px, 4vw, 48px); display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
 .legacy-overview-copy > span, .legacy-overview-team { font-size: .75rem; color: #aaa; }
 .legacy-overview-copy h2 { font-size: clamp(2rem, 3.5vw, 3rem); font-weight: 700; line-height: 1.05; }
