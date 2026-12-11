@@ -16,56 +16,120 @@ export default function LegacyChapter({
   const viewport = useRef(null);
   const counter = useRef(null);
   const progress = useRef(null);
+
   useLayoutEffect(() => {
     const media = gsap.matchMedia();
-    const update = (value) => {
-      progress.current.style.transform = `scaleX(${value})`;
-      counter.current.textContent = String(
-        Math.min(items.length, 1 + Math.round(value * (items.length - 1))),
-      ).padStart(2, "0");
+    let centers = [];
+    let travel = 0;
+    let width = 0;
+    let reveal;
+    let disposed = false;
+    const measure = () => {
+      width = viewport.current.clientWidth;
+      travel = Math.max(0, track.current.scrollWidth - width);
+      centers = [...track.current.querySelectorAll("[data-archive-card]")].map(
+        (card) => card.offsetLeft + card.offsetWidth / 2,
+      );
     };
+    const update = (offset) => {
+      const center = offset + width / 2;
+      let nearest = 0;
+      centers.forEach((value, index) => {
+        if (Math.abs(value - center) < Math.abs(centers[nearest] - center))
+          nearest = index;
+      });
+      counter.current.textContent = String(nearest + 1).padStart(2, "0");
+      progress.current.style.transform = `scaleX(${Math.min(1, Math.max(0, offset / (travel || 1)))})`;
+    };
+    const offsetFor = (id) => {
+      const index = items.findIndex((item) => item.id === id);
+      return Math.max(0, Math.min(travel, centers[index] - width / 2));
+    };
+    const focusCard = (id) =>
+      track.current
+        .querySelector(`[data-archive-card="${id}"]`)
+        ?.focus({ preventScroll: true });
     media.add(
       "(min-width: 1000px) and (prefers-reduced-motion: no-preference)",
       () => {
-        const travel = () =>
-          Math.max(
-            0,
-            track.current.scrollWidth - viewport.current.clientWidth + 32,
-          );
+        measure();
         const tween = gsap.to(track.current, {
-          x: () => -travel(),
+          x: () => -travel,
           ease: "none",
+          onUpdate: () => update(-Number(gsap.getProperty(track.current, "x"))),
           scrollTrigger: {
             trigger: section.current,
             pin: true,
             start: "top top",
-            end: () => `+=${travel() + window.innerHeight * 0.4}`,
+            end: () => `+=${Math.max(1, travel)}`,
             scrub: 0.35,
             invalidateOnRefresh: true,
-            onUpdate: (self) => update(self.progress),
+            onRefreshInit: measure,
           },
         });
-        const observer = new ResizeObserver(() => ScrollTrigger.refresh());
-        observer.observe(viewport.current);
+        reveal = (id) => {
+          const target = tween.scrollTrigger.start + offsetFor(id);
+          if (window.__lenis)
+            window.__lenis.scrollTo(target, {
+              onComplete: () => focusCard(id),
+            });
+          else {
+            window.scrollTo({ top: target, behavior: "smooth" });
+            focusCard(id);
+          }
+        };
         return () => {
-          observer.disconnect();
-          tween.kill();
+          reveal = undefined;
         };
       },
     );
     media.add("(max-width: 999px), (prefers-reduced-motion: reduce)", () => {
       const element = viewport.current;
-      const onScroll = () =>
-        update(
-          element.scrollLeft /
-            Math.max(1, element.scrollWidth - element.clientWidth),
-        );
+      measure();
+      const onScroll = () => update(element.scrollLeft);
       element.addEventListener("scroll", onScroll, { passive: true });
       onScroll();
-      return () => element.removeEventListener("scroll", onScroll);
+      reveal = (id) => {
+        const reduced = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        const behavior = reduced ? "instant" : "smooth";
+        element.scrollTo({ left: offsetFor(id), behavior });
+        if (window.__lenis)
+          window.__lenis.scrollTo(section.current, {
+            offset: -100,
+            immediate: reduced,
+            onComplete: () => focusCard(id),
+          });
+        else {
+          section.current.scrollIntoView({ behavior });
+          focusCard(id);
+        }
+      };
+      return () => {
+        element.removeEventListener("scroll", onScroll);
+        reveal = undefined;
+      };
     });
-    document.fonts.ready.then(() => ScrollTrigger.refresh());
-    return () => media.revert();
+    const onReveal = (event) => {
+      if (items.some((item) => item.id === event.detail.id))
+        reveal?.(event.detail.id);
+    };
+    const resize = new ResizeObserver(() => {
+      measure();
+      ScrollTrigger.refresh();
+    });
+    resize.observe(viewport.current);
+    document.fonts.ready.then(() => {
+      if (!disposed) ScrollTrigger.refresh();
+    });
+    window.addEventListener("legacy:reveal", onReveal);
+    return () => {
+      disposed = true;
+      resize.disconnect();
+      window.removeEventListener("legacy:reveal", onReveal);
+      media.revert();
+    };
   }, [items]);
 
   return (
@@ -74,60 +138,58 @@ export default function LegacyChapter({
       className={`archive-chapter ${achievement ? "archive-wins" : "archive-projects"}`}
       aria-labelledby={achievement ? "wins-heading" : "projects-heading"}
     >
-      <div className="archive-chapter-intro">
-        <span className="archive-label">
-          ({achievement ? "02" : "01"}){" "}
-          {achievement ? "Achievements" : "Projects"}
-        </span>
-        <h2
-          id={achievement ? "wins-heading" : "projects-heading"}
-          aria-label={achievement ? "Things they won." : "Things they shipped."}
-        >
-          <LegacyLetters text="Things" /> <br />
-          <LegacyLetters text="they" startIndex={6} /> <br />
-          <em>
-            <LegacyLetters
-              text={achievement ? "won." : "shipped."}
-              startIndex={10}
+      <div
+        ref={viewport}
+        className="archive-track-viewport"
+        tabIndex={0}
+        aria-label={`${achievement ? "Achievements" : "Projects"}. Scroll to browse.`}
+        data-lenis-prevent-touch
+      >
+        <div ref={track} className="archive-track">
+          <div className="archive-chapter-intro">
+            <span className="archive-label">
+              ({achievement ? "02" : "01"}){" "}
+              {achievement ? "Achievements" : "Projects"}
+            </span>
+            <h2
+              id={achievement ? "wins-heading" : "projects-heading"}
+              aria-label={
+                achievement ? "Things they won." : "Things they shipped."
+              }
+            >
+              <LegacyLetters text="Things" /> <br />
+              <LegacyLetters text="they" startIndex={6} /> <br />
+              <em>
+                <LegacyLetters
+                  text={achievement ? "won." : "shipped."}
+                  startIndex={10}
+                />
+              </em>
+            </h2>
+            <p className="archive-note">
+              keep scrolling{" "}
+              <span className="archive-hand-arrow" aria-hidden="true" />
+            </p>
+          </div>
+          {items.map((item, index) => (
+            <LegacyCard
+              key={item.id}
+              item={item}
+              index={index}
+              achievement={achievement}
+              onPerson={onPerson}
             />
-          </em>
-        </h2>
-        <p className="archive-note">
-          {achievement
-            ? "a little well-earned bragging"
-            : "from “what if” to “it's live”"}
-          <span className="archive-hand-arrow" aria-hidden="true" />
-        </p>
+          ))}
+        </div>
       </div>
-      <div className="archive-track-area">
-        <div
-          ref={viewport}
-          className="archive-track-viewport"
-          tabIndex={0}
-          aria-label={`${achievement ? "Achievements" : "Projects"}. Scroll to browse.`}
-          data-lenis-prevent-touch
-        >
-          <div ref={track} className="archive-track">
-            {items.map((item, index) => (
-              <LegacyCard
-                key={item.id}
-                item={item}
-                index={index}
-                achievement={achievement}
-                onPerson={onPerson}
-              />
-            ))}
-          </div>
+      <div className="archive-track-progress">
+        <span>
+          <b ref={counter}>01</b> / {String(items.length).padStart(2, "0")}
+        </span>
+        <div>
+          <i ref={progress} />
         </div>
-        <div className="archive-track-progress">
-          <span>
-            <b ref={counter}>01</b> / {String(items.length).padStart(2, "0")}
-          </span>
-          <div>
-            <i ref={progress} />
-          </div>
-          <span className="archive-swipe-label">Keep scrolling ↗</span>
-        </div>
+        <span className="archive-swipe-label">Keep scrolling ↗</span>
       </div>
     </section>
   );

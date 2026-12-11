@@ -10,6 +10,8 @@ export interface Person {
   projectIds: string[];
   achievementIds: string[];
 }
+export type ArchiveVisual = "study" | "resume" | "shield" | "movies" | "award";
+
 export interface Project {
   id: string;
   title: string;
@@ -20,6 +22,7 @@ export interface Project {
   image?: string;
   link?: string;
   contributorIds: string[];
+  visual?: ArchiveVisual;
 }
 export interface Achievement {
   id: string;
@@ -29,6 +32,7 @@ export interface Achievement {
   blurb?: string;
   image?: string;
   contributorIds: string[];
+  visual?: ArchiveVisual;
 }
 
 export const people: Person[] = [
@@ -100,6 +104,7 @@ export const projects: Project[] = [
   {
     id: "project-5",
     title: "AceStudy",
+    visual: "study",
     oneLiner:
       "Notes, past papers and conversations. A little less chaos before every exam.",
     category: "Learning",
@@ -112,6 +117,7 @@ export const projects: Project[] = [
   {
     id: "project-6",
     title: "Smart Resume Reviewer",
+    visual: "resume",
     oneLiner:
       "Turn a rough résumé into a clearer story, with actionable feedback.",
     category: "Careers",
@@ -124,6 +130,7 @@ export const projects: Project[] = [
   {
     id: "project-7",
     title: "CampusShield",
+    visual: "shield",
     oneLiner: "A safe, anonymous way for students to speak up and get heard.",
     category: "Campus",
     batch: "2024–28",
@@ -135,6 +142,7 @@ export const projects: Project[] = [
   {
     id: "project-8",
     title: "Muvies",
+    visual: "movies",
     oneLiner: "Movies, music and your next favourite watch, all in one place.",
     category: "Entertainment",
     batch: "2024–28",
@@ -149,6 +157,7 @@ export const achievements: Achievement[] = [
   {
     id: "achievement-2",
     event: "Smart India Hackathon",
+    visual: "award",
     rank: "1st place",
     year: 2025,
     blurb:
@@ -159,6 +168,7 @@ export const achievements: Achievement[] = [
   {
     id: "achievement-3",
     event: "Problem Solving Milestone",
+    visual: "award",
     rank: "920+ Solved",
     year: 2025,
     blurb:
@@ -169,6 +179,7 @@ export const achievements: Achievement[] = [
   {
     id: "achievement-1",
     event: "Clash of Coders",
+    visual: "award",
     rank: "1st place",
     year: 2025,
     blurb:

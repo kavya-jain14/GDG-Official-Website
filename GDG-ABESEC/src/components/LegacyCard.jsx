@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { people } from "../data/legacy";
+import LegacyVisual from "./LegacyVisual";
 
 export function LegacyAvatar({ person, className = "" }) {
   const [failed, setFailed] = useState(false);
@@ -31,9 +32,11 @@ export default function LegacyCard({
   achievement = false,
   onPerson,
 }) {
+  const [hovered, setHovered] = useState(false);
   const swing = useRef(null);
   useEffect(() => () => swing.current?.cancel(), []);
   const onEnter = (event) => {
+    setHovered(true);
     if (
       event.pointerType === "touch" ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -58,7 +61,11 @@ export default function LegacyCard({
     <article
       className={`archive-card archive-color-${index % 4} ${achievement ? "archive-award" : ""}`}
       data-cursor-label="VIEW"
+      data-archive-card={item.id}
+      id={`legacy-${item.id}`}
+      tabIndex={-1}
       onPointerEnter={onEnter}
+      onPointerLeave={() => setHovered(false)}
     >
       <div className="archive-card-top">
         <span>{String(index + 1).padStart(2, "0")}</span>
@@ -68,23 +75,7 @@ export default function LegacyCard({
           </span>
         )}
       </div>
-      {achievement ? (
-        <div className="archive-medal">
-          <span className="archive-medal-ribbon" aria-hidden="true" />
-          {item.rank && <strong>{item.rank}</strong>}
-        </div>
-      ) : (
-        item.image && (
-          <div className="archive-preview">
-            <img
-              src={item.image}
-              alt={`${title} preview`}
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
-        )
-      )}
+      <LegacyVisual item={item} hovered={hovered} />
       <h3>{title}</h3>
       {(item.oneLiner || item.blurb) && (
         <p className="archive-card-description">

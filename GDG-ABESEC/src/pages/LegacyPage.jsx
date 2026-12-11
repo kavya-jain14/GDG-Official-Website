@@ -2,7 +2,8 @@ import { useCallback, useState } from "react";
 import Footer from "../components/Footer";
 import LegacyChapter from "../components/LegacyChapter";
 import LegacyCrew from "../components/LegacyCrew";
-import LegacyDrawer from "../components/LegacyDrawer";
+import LegacyProfile from "../components/LegacyProfile";
+import LegacyLoader, { LEGACY_SESSION_KEY } from "../components/LegacyLoader";
 import LegacyLetters from "../components/LegacyLetters";
 import CursorTrail from "../components/ui/CursorTrail";
 import { projects, achievements } from "../data/legacy";
@@ -10,6 +11,25 @@ import "../styles/Legacy.css";
 
 export default function LegacyPage() {
   const [person, setPerson] = useState(null);
+  const [loading, setLoading] = useState(() => {
+    try {
+      return sessionStorage.getItem(LEGACY_SESSION_KEY) !== "seen";
+    } catch {
+      return true;
+    }
+  });
+  const finishLoading = useCallback(() => setLoading(false), []);
+  const openPerson = useCallback(
+    (member, rect) => setPerson({ person: member, rect }),
+    [],
+  );
+  const revealWork = useCallback(
+    (id) =>
+      window.dispatchEvent(
+        new CustomEvent("legacy:reveal", { detail: { id } }),
+      ),
+    [],
+  );
   const [spotlight, setSpotlight] = useState(null);
   const close = useCallback(() => setPerson(null), []);
   const meetPerson = useCallback((id) => {
@@ -29,6 +49,7 @@ export default function LegacyPage() {
   return (
     <div className="legacy-page">
       <CursorTrail />
+      {loading && <LegacyLoader onComplete={finishLoading} />}
       <main>
         <section className="archive-hero" aria-labelledby="legacy-heading">
           <div className="archive-hero-top">
@@ -61,13 +82,17 @@ export default function LegacyPage() {
           <LegacyChapter items={projects} onPerson={meetPerson} />
         </div>
         <LegacyChapter items={achievements} achievement onPerson={meetPerson} />
-        <LegacyCrew onOpen={setPerson} spotlight={spotlight} />
+        <LegacyCrew onOpen={openPerson} spotlight={spotlight} />
       </main>
       <div className="archive-footer">
         <Footer />
       </div>
       {person && (
-        <LegacyDrawer person={person} onClose={close} onPerson={meetPerson} />
+        <LegacyProfile
+          selection={person}
+          onClose={close}
+          onReveal={revealWork}
+        />
       )}
     </div>
   );

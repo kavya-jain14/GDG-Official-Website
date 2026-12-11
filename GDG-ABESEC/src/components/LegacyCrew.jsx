@@ -210,7 +210,10 @@ export default function LegacyCrew({ onOpen, spotlight }) {
     const click = (event) => {
       const state = find(event);
       if (state && (!suppressClick || event.detail === 0))
-        onOpen(people.find((person) => person.id === state.id));
+        onOpen(
+          people.find((person) => person.id === state.id),
+          state.node.getBoundingClientRect().toJSON(),
+        );
       suppressClick = false;
     };
     controls.current = (id) => {
