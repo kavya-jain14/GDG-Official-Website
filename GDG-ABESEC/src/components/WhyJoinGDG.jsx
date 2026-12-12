@@ -68,9 +68,9 @@ const WhyJoinGDG = () => {
   }, []);
 
   return (
-    <section className="w-full py-20 bg-[#0a0a0a] text-white">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 md:px-5">
-        <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-center mb-3 text-[#e5e5e5]">
+    <section className="gdg-section w-full bg-[#0a0a0a] text-white">
+      <div className="gdg-container">
+        <h2 className="gdg-section-title mb-3 text-center font-bold text-[#e5e5e5]">
           Why <span className="text-[#4285F4]">Join GDG?</span>
         </h2>
 
@@ -183,7 +183,7 @@ const WhyJoinGDG = () => {
         )}
       </div>
 
-      <style jsx>{`
+      <style>{`
         @keyframes cardIn {
           from {
             opacity: 0;

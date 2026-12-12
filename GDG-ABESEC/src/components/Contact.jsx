@@ -1,4 +1,3 @@
-import Navbar from "./ui/Navbar";
 import { motion, AnimatePresence } from "framer-motion";
 import Tilt from "react-parallax-tilt";
 import {
@@ -10,8 +9,8 @@ import {
   MessageSquare,
   Loader2,
 } from "lucide-react";
-import React, { useState, useEffect } from "react";
-import logo from "/logo.webp";
+import { useState } from "react";
+import PageHero from "./PageHero";
 
 export default function Contact() {
   /* ================= EXISTING LOGIC (UNCHANGED) ================= */
@@ -148,228 +147,27 @@ export default function Contact() {
     },
   };
 
-  /* ================= NEW SCROLL LOGIC ================= */
-  // 1. Branding Visibility State (Visible ONLY when scroll < windowHeight)
-  const [showBrandText, setShowBrandText] = useState(true);
-
-  // 2. Navbar Visibility State (Hide on Down, Show on Up)
-  const [isNavbarVisible, setIsNavbarVisible] = useState(true);
-
-  useEffect(() => {
-    let lastScrollY = window.scrollY;
-
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      const windowHeight = window.innerHeight;
-
-      // Logic A: Branding Text (100vh check)
-      setShowBrandText(currentScrollY < windowHeight);
-
-      // Logic B: Navbar Smart Scroll (Hide Down / Show Up)
-      if (currentScrollY < lastScrollY || currentScrollY < 10) {
-        setIsNavbarVisible(true);
-      } else if (currentScrollY > lastScrollY && currentScrollY > 10) {
-        setIsNavbarVisible(false);
-      }
-
-      lastScrollY = currentScrollY;
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  // Shared class for Navbar Animation
-  const navAnimationClass = `transition-transform duration-300 ease-in-out ${
-    isNavbarVisible ? "translate-y-0" : "-translate-y-[250%]"
-  }`;
-
   return (
     <>
-      <style>
-        {`
-          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
-          @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap');
-
-          * {
-            font-family: 'Inter', sans-serif;
-          }
-
-          html {
-            scroll-behavior: smooth;
-          }
-
-          ::-webkit-scrollbar {
-            width: 6px;
-          }
-          
-          ::-webkit-scrollbar-track {
-            background: black;
-          }
-          
-          ::-webkit-scrollbar-thumb {
-            background: #333;
-            border-radius: 3px;
-          }
-          
-          ::-webkit-scrollbar-thumb:hover {
-            background: #444;
-          }
-        `}
-      </style>
-
-      {/* ================= UPDATED BRANDING ================= */}
-      <div className="fixed top-4 left-4 md:top-8 md:left-8 z-20 flex flex-col gap-2 pointer-events-none">
-        <div className="flex items-center gap-2 pointer-events-auto">
-           <img
-                                  src={logo}
-                                  className="h-8 w-10 sm:h-12 sm:w-14 md:h-14 md:w-20"
-                                  alt="gdgLogo"
-                                />
-
-          <AnimatePresence>
-            {showBrandText && (
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.4, ease: "easeInOut" }}
-                className="flex items-center gap-0.5 font-bold text-xl sm:text-2xl md:text-3xl"
-              >
-                <span className="text-blue-500">G</span>
-                <span className="text-red-500">o</span>
-                <span className="text-yellow-300">o</span>
-                <span className="text-green-500">g</span>
-                <span className="text-blue-500">l</span>
-                <span className="text-red-500">e</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        <AnimatePresence>
-          {showBrandText && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-              className="text-white text-sm sm:text-base md:text-lg tracking-wide ml-0.5"
-            >
-              Developer Groups
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* ================= UPDATED NAVBAR ================= */}
-      {/* Moved outside motion.section for correct fixed positioning */}
-      <Navbar className={navAnimationClass} />
-
-      {/* Hero Section - PRESERVED EXACTLY */}
-      <motion.section
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 1 }}
-        className="relative min-h-screen flex items-center justify-center px-4 overflow-hidden"
-      >
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-1/4 left-0 w-full h-px bg-white"></div>
-          <div className="absolute top-1/2 left-0 w-full h-px bg-white"></div>
-          <div className="absolute top-3/4 left-0 w-full h-px bg-white"></div>
-          <div className="absolute top-0 left-1/4 h-full w-px bg-white"></div>
-          <div className="absolute top-0 left-1/2 h-full w-px bg-white"></div>
-          <div className="absolute top-0 left-3/4 h-full w-px bg-white"></div>
-        </div>
-
-        <div className="relative z-10 max-w-6xl mx-auto text-center">
-          <motion.div
-            initial={{ y: 30, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="mb-6"
-          >
-            <span className="inline-block px-4 py-2 bg-white text-black text-sm font-semibold tracking-wider">
-              IDEAS INTO ACTION
-            </span>
-          </motion.div>
-
-          <motion.h1
-            initial={{ y: -50, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="relative inline-block px-4 text-6xl md:text-8xl lg:text-9xl font-black mb-8 tracking-tighter"
-            style={{
-              background: "linear-gradient(135deg, #fff 0%, #888 100%)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              backgroundClip: "text",
-            }}
-          >
-            <motion.span
-            initial={{ backgroundSize: "0% 4px" }}
-            animate={{ backgroundSize: "100% 4px" }}
-            transition={{ duration: 0.5, delay: 0.8, ease: "easeOut" }}
-            className="
-            inline
-            leading-[1.25]
-            bg-[linear-gradient(#ffffff,#ffffff)]
-            bg-no-repeat
-            bg-[position:50%_100%]
-            pb-1
-            [box-decoration-break:clone]
-            [-webkit-box-decoration-break:clone]
-            ">
-              GET IN TOUCH
-              </motion.span>
-
-          </motion.h1>
-
-          <motion.p
-            initial={{ y: 30, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-            className="text-base md:text-xl text-gray-500 max-w-3xl mx-auto mb-12"
-            style={{
-              letterSpacing: "0.15em",
-              textTransform: "uppercase",
-              fontWeight: 300,
-            }}
-          >
-            Share your thoughts, questions, or feedback — we'd love to hear
-            it.{" "}
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.8 }}
-            className="flex items-center justify-center gap-2 text-gray-500 text-xs"
-            style={{
-              letterSpacing: "0.2em",
-              textTransform: "uppercase",
-              fontWeight: 500,
-            }}
-          >
-            <span>Scroll down to explore</span>
-          </motion.div>
-        </div>
-      </motion.section>
+      <PageHero
+        eyebrow="Contact GDG ABESEC"
+        title="Get in touch"
+        summary="Have a question or feedback? We’d love to hear from you."
+      />
 
       {/* REDESIGNED CONTACT SECTION (UNCHANGED) */}
-      <section className="w-full py-20 bg-[#0a0a0a] text-white">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 md:px-12">
+      <section className="gdg-section w-full bg-[#0a0a0a] text-white">
+        <div className="gdg-container">
           {/* Section Header */}
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.6 }}
-            className="text-center mb-16"
+            className="mb-(--gdg-content-gap) text-center"
           >
             <h2
-              className="text-4xl sm:text-5xl md:text-6xl font-bold mb-4"
-              style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+              className="gdg-section-title mb-4 font-bold"
             >
               Let's <span className="text-[#4285F4]">Connect</span>
             </h2>
@@ -380,7 +178,7 @@ export default function Contact() {
           </motion.div>
 
           {/* Main Content Grid */}
-          <div className="grid lg:grid-cols-5 gap-10 lg:gap-16 items-center">
+          <div className="grid items-center gap-(--gdg-content-gap) lg:grid-cols-5">
             {/* Left Side - Contact Info Cards */}
             <motion.div
               variants={containerVariants}

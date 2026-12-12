@@ -1,0 +1,26 @@
+:root {
+  --pastel-blue: #a8c7fa;
+  --pastel-red: #f6aea9;
+  --pastel-yellow: #fde293;
+  --pastel-green: #a8dab5;
+  --pastel-purple: #d0bdf4;
+  --pastel-orange: #f5c49e;
+  --pastel-pink: #f2bdd7;
+  --pastel-cyan: #aee1e5;
+}
+.legacy-page .loader-container { position: fixed; inset: 0; z-index: 9000; color: white; }
+.legacy-page .loader-mask { position: absolute; inset: 0; width: 100%; height: 100%; }
+.legacy-page .loader-content { position: absolute; left: 50%; top: 50%; width: 260px; height: 120px; transform: translate(-50%, -50%); }
+.legacy-page .loader-line { position: absolute; left: 10px; right: 10px; top: 59px; height: 1px; background: white; transform: scaleX(0); transform-origin: left; }
+.legacy-page .loader-logo { display: block; width: 260px; height: 120px; }
+.legacy-page .loader-bar { opacity: 0; }
+.legacy-page .loader-progress { position: absolute; top: 110px; left: 10px; width: 240px; opacity: 0; }
+.legacy-page .loader-track { height: 2px; background: #ffffff26; }
+.legacy-page .loader-fill { height: 100%; background: var(--pastel-blue); transform: scaleX(0); transform-origin: left; }
+.legacy-page .loader-pointer { position: absolute; top: 1px; left: 0; width: 24px; height: 24px; border: 1px solid var(--pastel-blue); border-radius: 50%; margin: -12px; display: grid; place-items: center; }
+.legacy-page .loader-pointer i { width: 4px; height: 4px; border-radius: 50%; background: var(--pastel-blue); }
+.legacy-page .loader-counter { display: block; width: 5ch; margin: 22px auto 0; text-align: center; font: 12px/1.5 "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .legacy-page .loader-content { visibility: hidden; } }
+
+.legacy-page .loader-container { background: transparent; display: block; }
+.legacy-page .loader-logo { margin: 0; animation: none; }

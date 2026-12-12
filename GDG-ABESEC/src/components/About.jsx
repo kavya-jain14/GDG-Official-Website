@@ -17,17 +17,16 @@ export default function About() {
     <>
       <section
         id="about"
-        className="min-h-screen bg-[#0a0a0a] pt-32 pb-20 px-6 md:px-12 lg:px-20 relative overflow-hidden -mt-16 "
+        className="gdg-section relative overflow-hidden bg-[#0a0a0a]"
         style={{
           background: "linear-gradient(to bottom, #080808 0%, #0a0a0a 60%)",
         }}
       >
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <div className="space-y-8" data-aos="fade-right">
+        <div className="gdg-container">
+          <div className="grid items-center gap-(--gdg-content-gap) lg:grid-cols-2">
+            <div className="grid gap-(--gdg-heading-gap)" data-aos="fade-right">
               <h2
-                className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight"
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                className="gdg-section-title font-bold"
               >
                 <span className="text-white">Empowering developers</span>
                 <br />
@@ -37,8 +36,7 @@ export default function About() {
               </h2>
 
               <p
-                className="text-[#a3a3a3] text-lg leading-relaxed max-w-xl"
-                style={{ fontFamily: "'Inter', sans-serif" }}
+                className="gdg-hero-summary text-[#a3a3a3]"
               >
                 Google Developer Groups on Campus ABESEC is a vibrant community
                 of passionate developers, designers, and innovators. We bridge

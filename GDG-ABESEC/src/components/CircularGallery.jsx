@@ -7,7 +7,90 @@ import {
   Texture,
   Transform,
 } from "ogl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+
+const defaultItems = [
+  {
+    image: "/exora1.webp",
+    text: "Exora",
+  },
+  {
+    image: "/hackheaven3.webp",
+    text: "Textured surface",
+  },
+  {
+    image: "/mtg1.webp",
+    text: "Social media image",
+  },
+  {
+    image: "/exora2.webp",
+    text: "Exora",
+  },
+  {
+    image: "/image2ForDomeGal.webp",
+    text: "Modern sculpture",
+  },
+  {
+    image: "/techwinter1.webp",
+    text: "Social media image",
+  },
+  {
+    image: "/exora7.webp",
+    text: "Exora",
+  },
+  {
+    image: "/hackheaven5.webp",
+    text: "Social media image",
+  },
+  {
+    image: "/image3ForDomeGal.webp",
+    text: "Digital artworkimage",
+  },
+  {
+    image: "/mtg2.webp",
+    text: "Social media image",
+  },
+  {
+    image: "/exora3.webp",
+    text: "Exora",
+  },
+  {
+    image: "/image4ForDomeGal.webp",
+    text: "Contemporary art",
+  },
+  {
+    image: "/exora6.webp",
+    text: "Exora",
+  },
+  {
+    image: "/techwinter2.webp",
+    text: "Social media image",
+  },
+  {
+    image: "/hackheaven4.webp",
+    text: "Social media image",
+  },
+  {
+    image: "/exora4.webp",
+    text: "Exora",
+  },
+  {
+    image: "/image6ForDomeGal.webp",
+    text: "Social media image",
+  },
+  {
+    image: "/mtg3.webp",
+    text: "Social media image",
+  },
+  {
+    image: "/exora5.webp",
+    text: "Exora",
+  },
+  {
+    image: "/techwinter3.webp",
+    text: "Social media image",
+  },
+];
 
 function debounce(func, wait) {
   let timeout;
@@ -233,6 +316,7 @@ class App {
       font = "bold 30px Figtree",
       scrollSpeed = 0,
       scrollEase = 0.05,
+      canvas,
     } = {},
   ) {
     document.documentElement.classList.remove("no-js");
@@ -240,7 +324,7 @@ class App {
     this.scrollSpeed = scrollSpeed;
     this.scroll = { ease: scrollEase, current: 0, target: 0, last: 0 };
     this.onCheckDebounce = debounce(this.onCheck, 200);
-    this.createRenderer();
+    this.createRenderer(canvas);
     this.createCamera();
     this.createScene();
     this.onResize();
@@ -249,8 +333,9 @@ class App {
     this.update();
     this.addEventListeners();
   }
-  createRenderer() {
+  createRenderer(canvas) {
     this.renderer = new Renderer({
+      canvas,
       alpha: true,
       antialias: true,
       dpr: Math.min(window.devicePixelRatio || 1, 2),
@@ -274,91 +359,7 @@ class App {
     });
   }
   createMedias(items, bend = 1, textColor, borderRadius, font) {
-    const defaultItems = [
-      {
-        image: "/exora1.webp",
-        text: "Exora",
-      },
-      {
-        image: "/hackheaven3.webp",
-        text: "Textured surface",
-      },
-      {
-        image: "/mtg1.webp",
-        text: "Social media image",
-      },
-      {
-        image: "/exora2.webp",
-        text: "Exora",
-      },
-      {
-        image: "/image2ForDomeGal.webp",
-        text: "Modern sculpture",
-      },
-      {
-        image: "/techwinter1.webp",
-        text: "Social media image",
-      },
-      {
-        image: "/exora7.webp",
-        text: "Exora",
-      },
-      {
-        image: "/hackheaven5.webp",
-        text: "Social media image",
-      },
-      {
-        image: "/image3ForDomeGal.webp",
-        text: "Digital artworkimage",
-      },
-      {
-        image: "/mtg2.webp",
-        text: "Social media image",
-      },
-      {
-        image: "/exora3.webp",
-        text: "Exora",
-      },
-      {
-        image: "/image4ForDomeGal.webp",
-        text: "Contemporary art",
-      },
-      {
-        image: "/exora6.webp",
-        text: "Exora",
-      },
-      {
-        image: "/techwinter2.webp",
-        text: "Social media image",
-      },
-      {
-        image: "/hackheaven4.webp",
-        text: "Social media image",
-      },
-      {
-        image: "/exora4.webp",
-        text: "Exora",
-      },
-      {
-        image: "/image6ForDomeGal.webp",
-        text: "Social media image",
-      },
-      {
-        image: "/mtg3.webp",
-        text: "Social media image",
-      },
-      {
-        image: "/exora5.webp",
-        text: "Exora",
-      },
-      {
-        image: "/techwinter3.webp",
-        text: "Social media image",
-      },
-    ];
-
-    const galleryItems = items && items.length ? items : defaultItems;
-    this.mediasImages = galleryItems.concat(galleryItems);
+    this.mediasImages = items.concat(items);
     this.medias = this.mediasImages.map((data, index) => {
       return new Media({
         geometry: this.planeGeometry,
@@ -481,9 +482,19 @@ export default function CircularGallery({
   scrollEase = 0.05,
 }) {
   const containerRef = useRef(null);
+  const [showImageStrip, setShowImageStrip] = useState(false);
+  const galleryItems = items?.length ? items : defaultItems;
   useEffect(() => {
+    if (showImageStrip) return;
+    const canvas = document.createElement("canvas");
+    const contextOptions = { alpha: true, antialias: true, premultipliedAlpha: false };
+    if (!canvas.getContext("webgl2", contextOptions) && !canvas.getContext("webgl", contextOptions)) {
+      setShowImageStrip(true);
+      return;
+    }
     const app = new App(containerRef.current, {
-      items,
+      canvas,
+      items: galleryItems,
       bend,
       textColor,
       borderRadius,
@@ -494,7 +505,29 @@ export default function CircularGallery({
     return () => {
       app.destroy();
     };
-  }, [items, bend, textColor, borderRadius, font, scrollSpeed, scrollEase]);
+  }, [galleryItems, bend, textColor, borderRadius, font, scrollSpeed, scrollEase, showImageStrip]);
+
+  if (showImageStrip) {
+    return (
+      <div
+        role="region"
+        aria-label="Event photos"
+        tabIndex={0}
+        className="flex h-full snap-x items-center gap-4 overflow-x-auto px-(--gdg-gutter)"
+      >
+        {galleryItems.map(({ image, text }) => (
+          <img
+            key={image}
+            src={image}
+            alt={text}
+            loading="lazy"
+            decoding="async"
+            className="aspect-[4/3] w-[min(78%,28rem)] shrink-0 snap-center rounded-xl object-cover"
+          />
+        ))}
+      </div>
+    );
+  }
   return (
     <div
       className="w-full h-full overflow-hidden cursor-grab active:cursor-grabbing"

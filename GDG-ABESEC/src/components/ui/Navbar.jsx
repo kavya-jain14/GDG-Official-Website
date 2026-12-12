@@ -55,6 +55,7 @@ export const FloatingDock = ({
 
 const FloatingDockMobile = ({ items, className }) => {
   const [open, setOpen] = useState(false);
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -114,6 +115,7 @@ const FloatingDockMobile = ({ items, className }) => {
                 <MotionLink
                   key={item.title}
                   to={item.href}
+                  aria-current={isActiveHref(item.href, pathname, hash) ? "page" : undefined}
                   onClick={() => setOpen(false)}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -169,6 +171,7 @@ const SPRING = { stiffness: 220, damping: 20, mass: 0.6 };
 
 // "/#about" lives on the home route, so it needs the hash to tell it apart from Home
 function isActiveHref(href, pathname, hash) {
+  if (href === "/achievements" && pathname.replace(/\/$/, "") === "/legacy") return true;
   if (href === "/#about") return pathname === "/" && hash === "#about";
   if (href === "/") return pathname === "/" && hash !== "#about";
   return pathname.startsWith(href);

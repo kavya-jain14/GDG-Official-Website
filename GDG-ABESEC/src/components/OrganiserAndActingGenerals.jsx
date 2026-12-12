@@ -90,12 +90,12 @@ function OrganisersAndActingGenerals() {
   }, [activeIndex, testimonials.length]);
 
   return (
-    <section className="bg-[#0a0a0a] text-white flex flex-col items-center justify-center pt-16 pb-12 sm:pt-20 sm:pb-16 lg:pt-24 lg:pb-20 px-4 md:px-6 lg:px-8 relative overflow-hidden">
+    <section className="gdg-section relative flex flex-col items-center justify-center overflow-hidden bg-[#0a0a0a] text-white">
       {/* Background Decorative Subtle Blue Ambient Flare */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Section Header */}
-      <div className="text-center mb-8 sm:mb-12 w-full max-w-4xl relative z-10 px-4">
+      <div className="gdg-container relative z-10 mb-(--gdg-content-gap) max-w-4xl text-center">
         {/* GDG Chapter Pill Badge */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 backdrop-blur-md mb-4 shadow-lg">
           <span className="flex h-2 w-2 relative">
@@ -108,8 +108,7 @@ function OrganisersAndActingGenerals() {
         </div>
 
         <h2
-          className="text-4xl sm:text-5xl md:text-6xl font-black text-white tracking-tight"
-          style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+          className="gdg-section-title font-black text-white"
         >
           Meet the Leadership{" "}
           <span className="text-[#4285F4]">
@@ -117,7 +116,7 @@ function OrganisersAndActingGenerals() {
           </span>
         </h2>
 
-        <p className="mt-3 text-sm sm:text-base text-gray-400 max-w-2xl mx-auto font-light">
+        <p className="gdg-hero-summary mx-auto mt-3 font-light text-gray-400">
           The driving forces steering our community toward innovation, technical excellence, and impactful collaboration.
         </p>
 
@@ -126,7 +125,7 @@ function OrganisersAndActingGenerals() {
       </div>
 
       {/* Quick Interactive Leader Thumbnails Bar (Guaranteed Single Row for all 6 on md+) */}
-      <div className="w-full max-w-5xl md:max-w-6xl px-2 sm:px-4 mb-6 relative z-10">
+      <div className="gdg-container relative z-10 mb-(--gdg-heading-gap) max-w-6xl">
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-2.5 md:gap-3 p-2 sm:p-2.5 rounded-2xl bg-white/[0.02] border border-white/10 backdrop-blur-md">
           {testimonials.map((leader, idx) => {
             const isCurrent = activeIndex === idx;
@@ -162,7 +161,7 @@ function OrganisersAndActingGenerals() {
       </div>
 
       {/* Testimonials Card */}
-      <div className="w-full max-w-7xl px-2 sm:px-4 relative z-10">
+      <div className="gdg-container relative z-10">
         <div className="animated-testimonials-container w-full">
           <AnimatedTestimonials
             testimonials={testimonials}
